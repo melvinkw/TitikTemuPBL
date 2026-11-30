@@ -29,12 +29,8 @@ try {
 
     redirect('/mahasiswa/dashboard.php');
 } catch (InvalidArgumentException $error) {
-    http_response_code(422);
-
-    exit(
-        'VALIDASI GAGAL: ' . h($error->getMessage())
-    );
-
+    // Kembali ke modal dengan isian lama + pesan error (bukan halaman teks polos).
+    kembali_ke_modal_laporan($jenisKembali, 'Laporan belum terkirim. ' . $error->getMessage());
 } catch (Throwable $error) {
     error_log(
         '[TitikTemu] Gagal menyimpan laporan: '
@@ -43,12 +39,34 @@ try {
         . $error->getMessage()
     );
 
-    http_response_code(500);
-
-    exit(
-        'KESALAHAN SERVER: '
-        . h(get_class($error))
-        . ' - '
-        . h($error->getMessage())
+    // Detail teknis cukup di log server, jangan ditampilkan ke pengguna.
+    kembali_ke_modal_laporan(
+        $jenisKembali,
+        'Laporan belum terkirim karena ada gangguan di server. Coba lagi beberapa saat lagi.'
     );
+}
+
+/**
+ * Simpan pesan error + isian lama ke session, lalu buka lagi modal laporan.
+ * File foto tidak bisa disimpan ulang oleh browser, jadi foto perlu dipilih lagi.
+ */
+function kembali_ke_modal_laporan(string $jenis, string $pesan): never
+{
+    $kolom = [
+        'jenis', 'id_kategori', 'judul', 'email_kontak', 'deskripsi',
+        'tanggal_waktu_kejadian', 'lokasi_kejadian', 'id_pos',
+    ];
+    $isianLama = [];
+
+    foreach ($kolom as $nama) {
+        $nilai = $_POST[$nama] ?? '';
+        $isianLama[$nama] = is_string($nilai) ? mb_substr($nilai, 0, 5000) : '';
+    }
+
+    $_SESSION['form_laporan'] = [
+        'error' => $pesan,
+        'old' => $isianLama,
+    ];
+
+    redirect('/mahasiswa/dashboard.php?modal=' . $jenis);
 }
