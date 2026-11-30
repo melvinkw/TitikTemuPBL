@@ -77,13 +77,22 @@ require_once APP_ROOT . '/App/views/components/mahasiswa/navbar.php';
                 <?= h($barang['nama_kategori']) ?>
             </span>
             <h1 class="mt-3 font-display text-2xl font-bold"><?= h($barang['judul']) ?></h1>
-            <p class="mt-6 text-sm"><?= h($barang['lokasi_kejadian']) ?></p>
-            <p class="mt-3 text-sm">
-                <?= h(format_date_time((string) $barang['tanggal_waktu_kejadian'])) ?>
-            </p>
-            <p class="mt-3 text-sm">Pelapor: <?= h($barang['nama_pelapor']) ?></p>
+            <dl class="mt-6 space-y-3 text-sm">
+            <div>
+                <dt class="text-xs text-gray-500">Lokasi kejadian</dt>
+                <dd><?= h($barang['lokasi_kejadian']) ?></dd>
+            </div>
+            <div>
+                <dt class="text-xs text-gray-500">Waktu kejadian</dt>
+                <dd><?= h(format_date_time((string) $barang['tanggal_waktu_kejadian'])) ?></dd>
+            </div>
+            <div>
+                <dt class="text-xs text-gray-500">Pelapor</dt>
+                <dd><?= h($barang['nama_pelapor']) ?></dd>
+            </div>
+        </dl>
             <h2 class="mt-6 font-display text-xl font-bold">
-    Foto Barang
+    Foto barang
 </h2>
 
 <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -176,8 +185,11 @@ require_once APP_ROOT . '/App/views/components/mahasiswa/navbar.php';
                            name="bukti"
                            accept=".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf"
                            required
-                           class="mt-2 block w-full rounded-[10px] border border-tt-outline p-3 text-sm">
-                    <p class="mt-2 text-xs text-gray-600">JPG, PNG, WebP, atau PDF. Maksimal 5 MB. Satu file sesuai schema database saat ini.</p>
+                           data-maks-mb="5"
+                           aria-describedby="bukti-bantuan bukti-error"
+                           class="mt-2 block w-full min-w-0 rounded-[10px] border border-tt-outline p-3 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-tt-primary file:px-3 file:py-1.5 file:font-semibold file:text-tt-navy">
+                    <p id="bukti-bantuan" class="mt-2 text-xs text-gray-600">1 file. Format JPG, PNG, WebP, atau PDF, maks. 5 MB.</p>
+                    <p id="bukti-error" class="mt-1 hidden text-xs font-semibold text-red-700" aria-live="polite"></p>
 
                     <button type="submit"
                             class="mt-6 w-full rounded-lg bg-tt-navy py-3 text-sm font-semibold text-white hover:bg-tt-orange hover:text-tt-navy">
@@ -188,5 +200,50 @@ require_once APP_ROOT . '/App/views/components/mahasiswa/navbar.php';
         </section>
     </div>
 </main>
+
+<script>
+    // Cek ukuran & format bukti di browser supaya kesalahan langsung terlihat sebelum dikirim.
+    (function() {
+        const input = document.getElementById('bukti');
+        const error = document.getElementById('bukti-error');
+
+        if (!input || !error) {
+            return;
+        }
+
+        const tombol = input.form ? input.form.querySelector('button[type="submit"]') : null;
+
+        input.addEventListener('change', function() {
+            const file = input.files && input.files[0];
+            let pesan = '';
+
+            if (file) {
+                const ekstensi = file.name.split('.').pop().toLowerCase();
+
+                if (!['jpg', 'jpeg', 'png', 'webp', 'pdf'].includes(ekstensi)) {
+                    pesan = '"' + file.name + '" bukan JPG, PNG, WebP, atau PDF.';
+                } else if (file.size > Number(input.dataset.maksMb) * 1024 * 1024) {
+                    pesan = '"' + file.name + '" lebih dari 5 MB. Kecilkan ukurannya atau pilih file lain.';
+                }
+            }
+
+            input.setCustomValidity(pesan);
+            error.textContent = pesan;
+            error.classList.toggle('hidden', pesan === '');
+        });
+
+        // Cegah klaim terkirim dobel karena tombol ditekan berkali-kali.
+        if (input.form && tombol) {
+            input.form.addEventListener('submit', function() {
+                tombol.disabled = true;
+                tombol.textContent = 'Mengirim…';
+            });
+            window.addEventListener('pageshow', function() {
+                tombol.disabled = false;
+                tombol.textContent = 'Ajukan Klaim';
+            });
+        }
+    })();
+</script>
 
 <?php require_once APP_ROOT . '/App/views/components/footer.php'; ?>

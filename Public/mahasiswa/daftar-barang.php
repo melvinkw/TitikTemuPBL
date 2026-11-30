@@ -83,7 +83,7 @@ require_once APP_ROOT . '/App/views/components/mahasiswa/navbar.php';
         method="GET"
         class="mt-8 rounded-2xl border border-tt-outline bg-white p-4">
 
-        <div class="grid grid-cols-1 gap-4 md:grid-cols-4">
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
 
             <!-- Nama barang -->
             <div>
@@ -111,10 +111,11 @@ require_once APP_ROOT . '/App/views/components/mahasiswa/navbar.php';
                     Jenis
                 </label>
 
+                <div class="relative mt-2">
                 <select
                     id="filter-jenis"
                     name="jenis"
-                    class="mt-2 h-12 w-full rounded-[10px] border border-tt-outline bg-white px-3 text-sm">
+                    class="h-12 w-full appearance-none rounded-[10px] border border-tt-outline bg-white px-3 pr-12 text-sm">
                     <option value="">Semua Jenis</option>
 
                     <option
@@ -126,9 +127,11 @@ require_once APP_ROOT . '/App/views/components/mahasiswa/navbar.php';
                     <option
                         value="hilang"
                         <?= $jenisFilter === 'hilang' ? 'selected' : '' ?>>
-                        Barang Kehilangan
+                        Barang Hilang
                     </option>
                 </select>
+                    <img src="<?= h(base_url('assets/images/icon-chevron-down.svg')) ?>" alt="" class="pointer-events-none absolute right-3 top-3 h-6 w-6">
+                </div>
             </div>
 
             <!-- Lokasi -->
@@ -157,10 +160,11 @@ require_once APP_ROOT . '/App/views/components/mahasiswa/navbar.php';
                     Kategori Barang
                 </label>
 
+                <div class="relative mt-2">
                 <select
                     id="filter-kategori"
                     name="kategori"
-                    class="mt-2 h-12 w-full rounded-[10px] border border-tt-outline bg-white px-3 text-sm">
+                    class="h-12 w-full appearance-none rounded-[10px] border border-tt-outline bg-white px-3 pr-12 text-sm">
                     <option value="">Semua Kategori</option>
 
                     <?php foreach ($kategoriAktif as $kategori): ?>
@@ -174,6 +178,8 @@ require_once APP_ROOT . '/App/views/components/mahasiswa/navbar.php';
                     <?php endforeach; ?>
 
                 </select>
+                    <img src="<?= h(base_url('assets/images/icon-chevron-down.svg')) ?>" alt="" class="pointer-events-none absolute right-3 top-3 h-6 w-6">
+                </div>
             </div>
 
         </div>
@@ -302,7 +308,7 @@ if (
                         <?php else: ?>
 
                             <span class="absolute left-2 top-2 rounded-full bg-orange-100 px-2 py-1 text-xs text-tt-orange">
-                                Kehilangan Barang
+                                Barang Hilang
                             </span>
 
                         <?php endif; ?>
