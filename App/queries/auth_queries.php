@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require_once dirname(__DIR__) . '/config/database.php';
+require_once dirname(__DIR__) . '/helpers/nim.php';
 
 function save_or_update_active_student(string $nim, string $nama): ?array
 {
@@ -12,6 +13,7 @@ function save_or_update_active_student(string $nim, string $nama): ?array
             username,
             password_hash,
             nama,
+            prodi,
             role,
             is_active,
             last_login
@@ -21,6 +23,7 @@ function save_or_update_active_student(string $nim, string $nama): ?array
             NULL,
             NULL,
             :nama,
+            :prodi,
             'mahasiswa',
             TRUE,
             NOW()
@@ -28,6 +31,8 @@ function save_or_update_active_student(string $nim, string $nama): ?array
         ON CONFLICT (nim)
         DO UPDATE SET
             nama = EXCLUDED.nama,
+            -- prodi dibaca dari NIM; kalau kodenya belum dikenal, prodi lama tetap dipakai
+            prodi = COALESCE(EXCLUDED.prodi, pengguna.prodi),
             last_login = NOW(),
             updated_at = NOW()
         WHERE pengguna.role = 'mahasiswa'
@@ -45,6 +50,7 @@ function save_or_update_active_student(string $nim, string $nama): ?array
     $statement->execute([
         'nim' => $nim,
         'nama' => $nama,
+        'prodi' => prodi_dari_nim($nim),
     ]);
 
     $user = $statement->fetch();

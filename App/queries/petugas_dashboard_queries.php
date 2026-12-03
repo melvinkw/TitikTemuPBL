@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require_once dirname(__DIR__) . '/config/database.php';
+require_once dirname(__DIR__) . '/helpers/nim.php';
 
 function get_petugas_dashboard_data(): array
 {
@@ -52,7 +53,7 @@ function get_petugas_dashboard_data(): array
         SELECT
             nama,
             nim,
-            COALESCE(NULLIF(BTRIM(prodi), ''), '—') AS prodi,
+            prodi,
             last_login
         FROM pengguna
         WHERE role = 'mahasiswa'
@@ -63,6 +64,12 @@ function get_petugas_dashboard_data(): array
     SQL;
 
     $students = $pdo->query($studentsSql)->fetchAll(PDO::FETCH_ASSOC);
+
+    // Prodi kosong (akun lama sebelum prodi disimpan) dibaca dari NIM
+    foreach ($students as &$student) {
+        $student['prodi'] = tampilan_prodi($student['prodi'] ?? null, $student['nim'] ?? null);
+    }
+    unset($student);
 
     return [
         'stats' => [
