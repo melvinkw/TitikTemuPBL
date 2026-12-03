@@ -19,22 +19,22 @@ function verify_pengumuman_report(
     ?string $catatan
 ): string {
     if ($idPengumuman < 1 || $idVerifikator < 1) {
-        throw new InvalidArgumentException('Identitas laporan atau petugas tidak valid.');
+        throw new UserVisibleException('Identitas laporan atau petugas tidak valid.');
     }
 
     if (!in_array($keputusan, ['setujui', 'tolak'], true)) {
-        throw new InvalidArgumentException('Keputusan verifikasi tidak valid.');
+        throw new UserVisibleException('Keputusan verifikasi tidak valid.');
     }
 
     $catatan = $catatan !== null ? trim($catatan) : null;
     if ($catatan !== null && function_exists('mb_strlen') && mb_strlen($catatan, 'UTF-8') > 2000) {
-        throw new InvalidArgumentException('Catatan maksimal 2.000 karakter.');
+        throw new UserVisibleException('Catatan maksimal 2.000 karakter.');
     }
     if ($catatan !== null && !function_exists('mb_strlen') && strlen($catatan) > 2000) {
-        throw new InvalidArgumentException('Catatan maksimal 2.000 karakter.');
+        throw new UserVisibleException('Catatan maksimal 2.000 karakter.');
     }
     if ($keputusan === 'tolak' && ($catatan === null || $catatan === '')) {
-        throw new InvalidArgumentException('Catatan wajib diisi ketika laporan ditolak.');
+        throw new UserVisibleException('Catatan wajib diisi ketika laporan ditolak.');
     }
 
     try {
@@ -50,11 +50,11 @@ function verify_pengumuman_report(
         $report = $lock->fetch(PDO::FETCH_ASSOC);
 
         if (!is_array($report)) {
-            throw new RuntimeException('Laporan tidak ditemukan.');
+            throw new UserVisibleException('Laporan tidak ditemukan.');
         }
 
         if ($report['status'] !== 'menunggu') {
-            throw new RuntimeException('Laporan ini sudah diproses atau tidak lagi menunggu verifikasi.');
+            throw new UserVisibleException('Laporan ini sudah diproses atau tidak lagi menunggu verifikasi.');
         }
 
         if ($keputusan === 'tolak') {
@@ -64,7 +64,7 @@ function verify_pengumuman_report(
         } elseif ($report['jenis'] === 'temuan') {
             $statusBaru = 'tersedia';
         } else {
-            throw new RuntimeException('Jenis laporan pada database tidak dikenali.');
+            throw new UserVisibleException('Jenis laporan pada database tidak dikenali.');
         }
 
         $update = $pdo->prepare(
@@ -85,7 +85,7 @@ function verify_pengumuman_report(
         ]);
 
         if ($update->rowCount() !== 1) {
-            throw new RuntimeException('Status laporan berubah. Muat ulang halaman dan periksa kembali.');
+            throw new UserVisibleException('Status laporan berubah. Muat ulang halaman dan periksa kembali.');
         }
 
         $history = $pdo->prepare(

@@ -30,7 +30,7 @@ try {
     ]);
 
     redirect('/mahasiswa/riwayat.php');
-} catch (InvalidArgumentException $error) {
+} catch (UserVisibleException $error) {
     flash([
         'type' => 'error',
         'message' => $error->getMessage(),

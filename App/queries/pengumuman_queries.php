@@ -27,7 +27,7 @@ function insert_pengumuman_record(PDO $pdo, array $data): int
         ) VALUES (
             :id_pengguna,
             :id_kategori,
-            NULL,
+            :id_lokasi,
             :id_pos,
             :jenis,
             :judul,
@@ -45,6 +45,7 @@ function insert_pengumuman_record(PDO $pdo, array $data): int
     $statement->execute([
         'id_pengguna' => $data['id_pengguna'],
         'id_kategori' => $data['id_kategori'],
+        'id_lokasi' => $data['id_lokasi'] ?? null,
         'id_pos' => $data['id_pos'],
         'jenis' => $data['jenis'],
         'judul' => $data['judul'],

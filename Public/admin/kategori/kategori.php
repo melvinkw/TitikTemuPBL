@@ -70,11 +70,11 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 break;
 
             default:
-                throw new InvalidArgumentException(
+                throw new UserVisibleException(
                     'Aksi kategori tidak dikenal.'
                 );
         }
-    } catch (InvalidArgumentException | RuntimeException $error) {
+    } catch (UserVisibleException $error) {
         flash([
             'type' => 'error',
             'message' => $error->getMessage(),

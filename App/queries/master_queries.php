@@ -45,7 +45,9 @@ function get_pos_aktif(): array
     return db()->query($sql)->fetchAll(PDO::FETCH_ASSOC);
 }
 
-/** Memastikan kategori masih aktif sebelum laporan disimpan. */
+/**
+ * Memastikan kategori masih aktif sebelum laporan disimpan.
+ */
 function kategori_aktif_tersedia(PDO $pdo, int $idKategori): bool
 {
     $sql = <<<'SQL'
@@ -64,8 +66,45 @@ function kategori_aktif_tersedia(PDO $pdo, int $idKategori): bool
 }
 
 /**
- * Memastikan pos dan lokasi induknya masih aktif.
- * Validasi ini mencegah form mengirim ID pos yang sudah dinonaktifkan.
+ * Mengambil lokasi aktif untuk dropdown "Lokasi Kejadian" pada form laporan.
+ */
+function get_lokasi_aktif(): array
+{
+    $sql = <<<'SQL'
+        SELECT id_lokasi, nama_lokasi
+        FROM lokasi
+        WHERE is_active = TRUE
+        ORDER BY nama_lokasi ASC
+        SQL;
+
+    return db()->query($sql)->fetchAll(PDO::FETCH_ASSOC);
+}
+
+/**
+ * Memastikan lokasi masih aktif, sekaligus mengambil namanya untuk disimpan
+ * ke kolom teks lokasi_kejadian (dipakai filter dan rekapitulasi lama).
+ *
+ * @return string|null nama lokasi, atau null bila lokasi tidak tersedia.
+ */
+function lokasi_aktif_nama(PDO $pdo, int $idLokasi): ?string
+{
+    $sql = <<<'SQL'
+        SELECT nama_lokasi
+        FROM lokasi
+        WHERE id_lokasi = :id_lokasi
+          AND is_active = TRUE
+        SQL;
+
+    $statement = $pdo->prepare($sql);
+    $statement->execute(['id_lokasi' => $idLokasi]);
+
+    $nama = $statement->fetchColumn();
+
+    return is_string($nama) && $nama !== '' ? $nama : null;
+}
+
+/**
+ * Memastikan pos penyerahan dan lokasi induknya masih aktif.
  */
 function pos_aktif_tersedia(PDO $pdo, int $idPos): bool
 {

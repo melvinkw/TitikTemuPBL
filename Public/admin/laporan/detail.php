@@ -144,6 +144,7 @@ require_once APP_ROOT . '/App/views/components/admin/navbar.php';
                 <span class="tt-badge bg-[#EBE5F2] text-[#8A38F5]"><?= h($laporan['nama_kategori'] ?? '-') ?></span>
                 <h2 class="font-display text-[28px] font-bold"><?= h($laporan['judul'] ?? '-') ?></h2>
             </div>
+            <p class="whitespace-pre-line break-words px-2.75 text-sm"><?= h($laporan['deskripsi'] ?? '-') ?></p>
             <p class="px-2.75 text-sm"><?= h($laporan['lokasi_kejadian'] ?? '-') ?></p>
             <p class="px-2.75 text-sm"><?= h(format_date_time($laporan['tanggal_waktu_kejadian'] ?? null)) ?></p>
             <p class="px-2.75 text-sm">

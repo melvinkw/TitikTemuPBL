@@ -95,7 +95,10 @@ require_once APP_ROOT . '/App/views/components/admin/navbar.php';
     <section class="mt-2.5 flex flex-col gap-2.5">
         <div class="flex items-end justify-between gap-2.5">
             <h2 class="p-4 font-display text-xl font-semibold">Laporan yang Perlu Diperiksa</h2>
-            <a href="<?= h(base_url('admin/laporan/daftar.php')) ?>" class="px-2.75 py-3 text-sm font-semibold whitespace-nowrap hover:text-tt-orange">Lihat Semua &gt;&gt;</a>
+            <div class="flex items-center gap-4">
+                <a href="<?= h(base_url('admin/kecocokan/kecocokan.php')) ?>" class="px-2.75 py-3 text-sm font-semibold whitespace-nowrap hover:text-tt-orange">Kandidat Kecocokan (<?= h($dataDashboard['stats']['match_candidates']) ?>)</a>
+                <a href="<?= h(base_url('admin/laporan/daftar.php')) ?>" class="px-2.75 py-3 text-sm font-semibold whitespace-nowrap hover:text-tt-orange">Lihat Semua &gt;&gt;</a>
+            </div>
         </div>
 
         <div class="tt-table-wrap">

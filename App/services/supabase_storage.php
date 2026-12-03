@@ -3,13 +3,28 @@
 declare(strict_types=1);
 
 /**
+ * Membaca nilai .env dan membuang karakter kontrol di ujungnya.
+ * phpdotenv menyimpan "\r" jika .env memakai akhir baris CRLF.
+ */
+function supabase_storage_env(string $key, string $default = ''): string
+{
+    $value = $_ENV[$key] ?? null;
+
+    if (!is_string($value) || trim($value) === '') {
+        $value = $_SERVER[$key] ?? getenv($key);
+    }
+
+    return trim(is_string($value) ? $value : $default);
+}
+
+/**
  * Membaca konfigurasi Supabase dari .env.
  * Secret key hanya digunakan di sisi PHP dan tidak boleh dikirim ke browser.
  */
 function supabase_storage_config(): array
 {
-    $projectUrl = trim((string) ($_ENV['SUPABASE_URL'] ?? ''));
-    $secretKey = trim((string) ($_ENV['SUPABASE_SECRET_KEY'] ?? ''));
+    $projectUrl = supabase_storage_env('SUPABASE_URL');
+    $secretKey = supabase_storage_env('SUPABASE_SECRET_KEY');
 
     if ($projectUrl === '' || $secretKey === '') {
         throw new RuntimeException(
@@ -38,7 +53,7 @@ function supabase_storage_config(): array
 /** Mengambil nama bucket untuk menyimpan laporan yang belum diverifikasi. */
 function supabase_storage_pending_bucket(): string
 {
-    $bucket = trim((string) ($_ENV['SUPABASE_BUCKET_PENDING_REPORTS'] ?? 'laporan-pending'));
+    $bucket = supabase_storage_env('SUPABASE_BUCKET_PENDING_REPORTS', 'laporan-pending');
 
     if (preg_match('/^[a-z0-9][a-z0-9_-]{1,62}$/', $bucket) !== 1) {
         throw new RuntimeException('Nama bucket laporan pending tidak valid.');
@@ -303,21 +318,36 @@ function supabase_storage_create_signed_url(
 /**
  * Menghapus objek Storage setelah transaksi database gagal.
  * Return false jika pembersihan gagal agar pemanggil dapat mencatat log.
+ *
+ * Endpoint `DELETE /storage/v1/object/{bucket}` hanya menerima
+ * `{"prefixes": [...]}`. Body array biasa dijawab 400 "body must be object",
+ * jadi bentuk body tidak boleh diubah.
  */
 function supabase_storage_delete_objects(string $bucket, array $paths): bool
 {
+    $paths = array_values(array_filter(
+        array_map(static fn ($path): string => trim((string) $path, '/'), $paths),
+        static fn (string $path): bool => $path !== ''
+    ));
+
     if ($paths === []) {
         return true;
     }
 
     try {
+        $bucket = trim($bucket);
+
+        if (preg_match('/^[a-z0-9][a-z0-9_-]{1,62}$/', $bucket) !== 1) {
+            throw new InvalidArgumentException('Nama bucket Storage tidak valid.');
+        }
+
         $config = supabase_storage_config();
         $url = $config['url']
             . '/storage/v1/object/'
-            . rawurlencode($bucket);
+            . $bucket;
 
         $body = json_encode(
-            ['prefixes' => array_values($paths)],
+            ['prefixes' => $paths],
             JSON_THROW_ON_ERROR
         );
 
@@ -336,12 +366,29 @@ function supabase_storage_delete_objects(string $bucket, array $paths): bool
             return false;
         }
 
+        // Respons sukses berisi daftar objek yang benar-benar terhapus.
+        $deleted = json_decode((string) ($response['body'] ?? ''), true);
+
+        if (!is_array($deleted)) {
+            error_log('[TitikTemu] Supabase cleanup: respons tidak dapat dibaca.');
+            return false;
+        }
+
+        if (count($deleted) !== count($paths)) {
+            error_log(
+                '[TitikTemu] Supabase cleanup tidak lengkap: diminta '
+                . count($paths) . ', terhapus ' . count($deleted)
+                . '; bucket: ' . $bucket
+            );
+            return false;
+        }
+
         return true;
     } catch (Throwable $error) {
         // Jangan sampai kegagalan cleanup menutupi error transaksi database yang asli.
         error_log(
             '[TitikTemu] Supabase cleanup exception: '
-                . get_class($error)
+                . get_class($error) . ': ' . $error->getMessage()
         );
         return false;
     }

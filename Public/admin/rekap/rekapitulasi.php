@@ -17,32 +17,65 @@ $currentUser = auth_require_role(['admin']);
 $pageTitle = 'Rekapitulasi Barang';
 $menuAktif = 'rekapitulasi';
 
-// Filter bulan dari URL; jatuh ke bulan berjalan kalau tidak valid.
-$bulan = $_GET['bulan'] ?? date('Y-m');
-
-if (
-    !is_string($bulan)
-    || preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $bulan) !== 1
-) {
-    $bulan = date('Y-m');
-}
-
-// Periode memakai zona waktu Indonesia: awal bulan sampai awal bulan berikutnya.
+// Rentang tanggal dari URL; jatuh ke bulan berjalan kalau tidak valid.
 $timezone = new DateTimeZone('Asia/Jakarta');
-$tanggalMulai = new DateTimeImmutable($bulan . '-01 00:00:00', $timezone);
-$tanggalAkhir = $tanggalMulai->modify('+1 month');
+$sekarang = new DateTimeImmutable('now', $timezone);
+
+$defaultMulai = $sekarang->modify('first day of this month')->format('Y-m-d');
+$defaultAkhir = $sekarang->format('Y-m-d');
+
+$tanggalMulaiInput = $_GET['tanggal_mulai'] ?? $defaultMulai;
+$tanggalAkhirInput = $_GET['tanggal_akhir'] ?? $defaultAkhir;
 
 $rekapError = null;
+
+/** Membaca tanggal Y-m-d dari URL; null bila tidak valid. */
+$bacaTanggal = static function (mixed $nilai) use ($timezone): ?DateTimeImmutable {
+    if (!is_string($nilai) || preg_match('/^\d{4}-\d{2}-\d{2}$/', $nilai) !== 1) {
+        return null;
+    }
+
+    $tanggal = DateTimeImmutable::createFromFormat('!Y-m-d', $nilai, $timezone);
+
+    return $tanggal !== false && $tanggal->format('Y-m-d') === $nilai
+        ? $tanggal
+        : null;
+};
+
+$tanggalMulai = $bacaTanggal($tanggalMulaiInput);
+$tanggalAkhir = $bacaTanggal($tanggalAkhirInput);
+
+if ($tanggalMulai === null) {
+    $tanggalMulai = new DateTimeImmutable($defaultMulai, $timezone);
+    $tanggalMulaiInput = $defaultMulai;
+}
+
+if ($tanggalAkhir === null) {
+    $tanggalAkhir = new DateTimeImmutable($defaultAkhir, $timezone);
+    $tanggalAkhirInput = $defaultAkhir;
+}
+
+if ($tanggalMulai > $tanggalAkhir) {
+    [$tanggalMulai, $tanggalAkhir] = [$tanggalAkhir, $tanggalMulai];
+    [$tanggalMulaiInput, $tanggalAkhirInput] = [$tanggalAkhirInput, $tanggalMulaiInput];
+}
+
+// Rentang dibatasi satu tahun supaya query tetap wajar.
+if ($tanggalMulai->modify('+1 year') < $tanggalAkhir) {
+    $tanggalAkhir = $tanggalMulai->modify('+1 year');
+    $tanggalAkhirInput = $tanggalAkhir->format('Y-m-d');
+    $rekapError = 'Rentang rekap dibatasi maksimal satu tahun.';
+}
 
 try {
     $rekap = get_petugas_rekapitulasi(
         db(),
-        $tanggalMulai->format('Y-m-d H:i:sP'),
-        $tanggalAkhir->format('Y-m-d H:i:sP')
+        $tanggalMulai->format('Y-m-d 00:00:00P'),
+        $tanggalAkhir->modify('+1 day')->format('Y-m-d 00:00:00P')
     );
 
     $statistik = [
-        ['angka' => $rekap['stats']['total_laporan'], 'label' => 'Total Laporan Pada Bulan Terpilih'],
+        ['angka' => $rekap['stats']['total_laporan'], 'label' => 'Total Laporan Pada Rentang Terpilih'],
         ['angka' => $rekap['stats']['laporan_selesai'], 'label' => 'Laporan Berstatus Selesai'],
         ['angka' => $rekap['stats']['total_kategori'], 'label' => 'Kategori Dengan Laporan'],
         ['angka' => $rekap['stats']['total_lokasi'], 'label' => 'Lokasi Kejadian Unik'],

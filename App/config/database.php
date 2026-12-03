@@ -9,6 +9,18 @@ function db(): PDO
         return $connection;
     }
 
+    // phpdotenv mengisi $_SERVER lebih dulu (atau getenv di CLI); $_ENV bisa
+    // kosong. Nilai juga di-trim karena .env berakhir baris CRLF menyisakan "\r".
+    $env = static function (string $key): ?string {
+        $value = $_SERVER[$key] ?? getenv($key);
+
+        if (!is_string($value) || trim($value) === '') {
+            $value = $_ENV[$key] ?? null;
+        }
+
+        return is_string($value) ? trim($value) : null;
+    };
+
     $requiredVariables = [
         'DB_HOST',
         'DB_PORT',
@@ -18,22 +30,19 @@ function db(): PDO
     ];
 
     foreach ($requiredVariables as $variable) {
-        if (
-            !isset($_ENV[$variable])
-            || $_ENV[$variable] === ''
-        ) {
+        if ($env($variable) === null) {
             throw new RuntimeException(
                 "Konfigurasi {$variable} belum tersedia di .env"
             );
         }
     }
 
-    $host = $_ENV['DB_HOST'];
-    $port = $_ENV['DB_PORT'];
-    $database = $_ENV['DB_NAME'];
-    $username = $_ENV['DB_USER'];
-    $password = $_ENV['DB_PASSWORD'];
-    $sslMode = $_ENV['DB_SSLMODE'] ?? 'require';
+    $host = $env('DB_HOST');
+    $port = $env('DB_PORT');
+    $database = $env('DB_NAME');
+    $username = $env('DB_USER');
+    $password = $env('DB_PASSWORD');
+    $sslMode = $env('DB_SSLMODE') ?? 'require';
 
     // Menyusun DSN untuk koneksi PostgreSQL.
     $dsn = sprintf(

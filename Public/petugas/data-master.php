@@ -3,75 +3,76 @@
 declare(strict_types=1);
 
 require_once dirname(__DIR__, 2) . '/App/config/bootstrap.php';
+require_once APP_ROOT . '/App/config/database.php';
 require_once APP_ROOT . '/App/helpers/auth.php';
+require_once APP_ROOT . '/App/queries/master_queries.php';
+
+$currentUser = auth_require_role(['petugas']);
+
+$pageTitle = 'Lihat Data Master';
+
 require_once APP_ROOT . '/App/views/components/header.php';
 require_once APP_ROOT . '/App/views/components/petugas/navbar.php';
 
-$pageTitle = 'Lihat Data Master'; 
-$currentUser = auth_require_role(['petugas']);
-
 $masterData = [
-    'kategori' => [
-        ['nama' => 'Alat Tulis', 'deskripsi' => 'Bolpoin warna coklat', 'status' => 'Aktif'],
-        ['nama' => 'Alat Tulis', 'deskripsi' => 'Bolpoin warna coklat', 'status' => 'Aktif'],
-        ['nama' => 'Alat Tulis', 'deskripsi' => 'Bolpoin warna coklat', 'status' => 'Aktif'],
-        ['nama' => 'Alat Tulis', 'deskripsi' => 'Bolpoin warna coklat', 'status' => 'Aktif'],
-        ['nama' => 'Alat Tulis', 'deskripsi' => 'Bolpoin warna coklat', 'status' => 'Aktif'],
-        ['nama' => 'Dokumen', 'deskripsi' => 'KTM, kartu, surat, dan dokumen', 'status' => 'Aktif'],
-        ['nama' => 'Elektronik', 'deskripsi' => 'Barang elektronik milik mahasiswa', 'status' => 'Aktif'],
-        ['nama' => 'Pakaian', 'deskripsi' => 'Jaket, kemeja, dan pakaian lainnya', 'status' => 'Aktif'],
-        ['nama' => 'Aksesoris', 'deskripsi' => 'Jam tangan, gelang, dan aksesoris', 'status' => 'Aktif'],
-        ['nama' => 'Tas', 'deskripsi' => 'Tas dan perlengkapan bawaan', 'status' => 'Aktif'],
-        ['nama' => 'Sepatu', 'deskripsi' => 'Sepatu dan alas kaki', 'status' => 'Aktif'],
-        ['nama' => 'Kunci', 'deskripsi' => 'Kunci kendaraan atau ruangan', 'status' => 'Aktif'],
-        ['nama' => 'Kartu', 'deskripsi' => 'Kartu identitas dan kartu akses', 'status' => 'Aktif'],
-        ['nama' => 'Uang', 'deskripsi' => 'Uang tunai yang ditemukan', 'status' => 'Aktif'],
-        ['nama' => 'Lainnya', 'deskripsi' => 'Kategori barang lainnya', 'status' => 'Aktif'],
-        ['nama' => 'Alat Tulis', 'deskripsi' => 'Pensil dan perlengkapan menulis', 'status' => 'Aktif'],
-        ['nama' => 'Elektronik', 'deskripsi' => 'Perangkat elektronik lainnya', 'status' => 'Aktif'],
-        ['nama' => 'Dokumen', 'deskripsi' => 'Dokumen akademik', 'status' => 'Aktif'],
-        ['nama' => 'Pakaian', 'deskripsi' => 'Atribut kampus', 'status' => 'Aktif'],
-        ['nama' => 'Tas', 'deskripsi' => 'Tas kuliah dan ransel', 'status' => 'Aktif'],
-        ['nama' => 'Aksesoris', 'deskripsi' => 'Aksesoris pribadi', 'status' => 'Aktif'],
-        ['nama' => 'Sepatu', 'deskripsi' => 'Sepatu olahraga', 'status' => 'Aktif'],
-        ['nama' => 'Kunci', 'deskripsi' => 'Kunci kendaraan', 'status' => 'Aktif'],
-        ['nama' => 'Kartu', 'deskripsi' => 'Kartu mahasiswa', 'status' => 'Aktif'],
-        ['nama' => 'Lainnya', 'deskripsi' => 'Barang lainnya', 'status' => 'Aktif'],
-        ['nama' => 'Alat Tulis', 'deskripsi' => 'Pulpen dan spidol', 'status' => 'Aktif'],
-        ['nama' => 'Elektronik', 'deskripsi' => 'Laptop dan perangkat pendukung', 'status' => 'Aktif'],
-        ['nama' => 'Dokumen', 'deskripsi' => 'Dokumen pribadi', 'status' => 'Aktif'],
-        ['nama' => 'Pakaian', 'deskripsi' => 'Pakaian mahasiswa', 'status' => 'Aktif'],
-        ['nama' => 'Tas', 'deskripsi' => 'Tas pribadi', 'status' => 'Aktif'],
-        ['nama' => 'Aksesoris', 'deskripsi' => 'Aksesoris pribadi', 'status' => 'Aktif'],
-        ['nama' => 'Sepatu', 'deskripsi' => 'Alas kaki', 'status' => 'Aktif'],
-        ['nama' => 'Kunci', 'deskripsi' => 'Kunci ruangan', 'status' => 'Aktif'],
-        ['nama' => 'Kartu', 'deskripsi' => 'Kartu akses', 'status' => 'Aktif'],
-        ['nama' => 'Lainnya', 'deskripsi' => 'Barang lainnya', 'status' => 'Aktif'],
-    ],
-
-    'lokasi' => [
-        ['nama' => 'Gedung Informatika', 'deskripsi' => 'Area Gedung Informatika', 'status' => 'Aktif'],
-        ['nama' => 'Gedung Sipil', 'deskripsi' => 'Area Gedung Sipil', 'status' => 'Aktif'],
-        ['nama' => 'Perpustakaan', 'deskripsi' => 'Area perpustakaan kampus', 'status' => 'Aktif'],
-        ['nama' => 'Masjid Kampus', 'deskripsi' => 'Area masjid kampus', 'status' => 'Aktif'],
-        ['nama' => 'Kantin', 'deskripsi' => 'Area kantin kampus', 'status' => 'Aktif'],
-        ['nama' => 'Lapangan', 'deskripsi' => 'Area lapangan kampus', 'status' => 'Aktif'],
-        ['nama' => 'Student Center', 'deskripsi' => 'Area student center', 'status' => 'Aktif'],
-        ['nama' => 'Laboratorium', 'deskripsi' => 'Area laboratorium', 'status' => 'Aktif'],
-        ['nama' => 'Ruang Kelas', 'deskripsi' => 'Area ruang kelas', 'status' => 'Aktif'],
-        ['nama' => 'Lobby', 'deskripsi' => 'Area lobby gedung', 'status' => 'Aktif'],
-    ],
-
-    'pos' => [
-        ['nama' => 'Pos Keamanan Utama', 'deskripsi' => 'Pos keamanan gerbang utama', 'status' => 'Aktif'],
-        ['nama' => 'Pos Gedung Informatika', 'deskripsi' => 'Pos keamanan Gedung Informatika', 'status' => 'Aktif'],
-        ['nama' => 'Pos Perpustakaan', 'deskripsi' => 'Pos penerimaan barang perpustakaan', 'status' => 'Aktif'],
-        ['nama' => 'Pos Student Center', 'deskripsi' => 'Pos penerimaan Student Center', 'status' => 'Aktif'],
-        ['nama' => 'Pos Kampus II', 'deskripsi' => 'Pos penerimaan Kampus II', 'status' => 'Aktif'],
-        ['nama' => 'Pos Gedung Sipil', 'deskripsi' => 'Pos penerimaan Gedung Sipil', 'status' => 'Aktif'],
-        ['nama' => 'Pos Laboratorium', 'deskripsi' => 'Pos penerimaan laboratorium', 'status' => 'Aktif'],
-    ],
+    'kategori' => [],
+    'lokasi' => [],
+    'pos' => [],
 ];
+
+$masterError = null;
+
+/** Menyeragamkan baris database menjadi bentuk yang dipakai data-master.js. */
+$toMasterRow = static function (string $nama, ?string $deskripsi, mixed $isActive): array {
+    $status = in_array($isActive, [true, 1, '1', 't', 'true'], true)
+        ? 'Aktif'
+        : 'Nonaktif';
+
+    return [
+        'nama' => $nama,
+        'deskripsi' => $deskripsi !== null && trim($deskripsi) !== ''
+            ? trim($deskripsi)
+            : '—',
+        'status' => $status,
+    ];
+};
+
+try {
+    $pdo = db();
+
+    foreach (get_all_kategori($pdo) as $baris) {
+        $masterData['kategori'][] = $toMasterRow(
+            (string) $baris['nama_kategori'],
+            $baris['deskripsi'] !== null ? (string) $baris['deskripsi'] : null,
+            $baris['is_active']
+        );
+    }
+
+    foreach (get_all_lokasi($pdo) as $baris) {
+        $masterData['lokasi'][] = $toMasterRow(
+            (string) $baris['nama_lokasi'],
+            $baris['deskripsi'] !== null ? (string) $baris['deskripsi'] : null,
+            $baris['is_active']
+        );
+    }
+
+    foreach (get_all_pos($pdo) as $baris) {
+        $detail = trim((string) ($baris['detail_lokasi'] ?? ''));
+        $deskripsi = $baris['nama_lokasi']
+            . ($detail !== '' ? ' — ' . $detail : '');
+
+        $masterData['pos'][] = $toMasterRow(
+            (string) $baris['nama_pos'],
+            $deskripsi,
+            $baris['is_active']
+        );
+    }
+} catch (Throwable $error) {
+    $masterError = safe_error_message(
+        'Data master',
+        log_internal_error('Gagal memuat data master petugas', $error)
+    );
+}
 
 $tabData = [
     'kategori' => 'Kategori',
@@ -129,6 +130,16 @@ $tabData = [
                 Petugas hanya untuk melihat data master. Perubahan data hanya dapat dilakukan admin.
 
             </div>
+
+            <?php if ($masterError !== null): ?>
+
+                <div class="mx-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700" role="alert">
+
+                    <?= h($masterError) ?>
+
+                </div>
+
+            <?php endif; ?>
 
         </section>
 
@@ -228,12 +239,22 @@ $tabData = [
     <script>
         window.masterData = <?= json_encode(
             $masterData,
-            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+            JSON_UNESCAPED_UNICODE
+                | JSON_UNESCAPED_SLASHES
+                | JSON_HEX_TAG
+                | JSON_HEX_AMP
+                | JSON_HEX_APOS
+                | JSON_HEX_QUOT
         ) ?>;
 
         window.masterTabs = <?= json_encode(
             $tabData,
-            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+            JSON_UNESCAPED_UNICODE
+                | JSON_UNESCAPED_SLASHES
+                | JSON_HEX_TAG
+                | JSON_HEX_AMP
+                | JSON_HEX_APOS
+                | JSON_HEX_QUOT
         ) ?>;
     </script>
 

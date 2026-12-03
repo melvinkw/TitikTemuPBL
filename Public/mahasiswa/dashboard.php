@@ -21,6 +21,7 @@ $idPengguna = (int) $currentUser['id_pengguna'];
 
 $kategoriAktif = get_kategori_aktif();
 $posAktif = get_pos_aktif();
+$lokasiAktif = get_lokasi_aktif();
 $pesan = flash();
 
 $pageTitle = 'Dashboard';
@@ -378,9 +379,14 @@ if (
 
 
 <?php
-// Tampilkan modal kalau ada ?modal=hilang atau ?modal=temuan di URL
-if (isset($_GET['modal'])) {
-    $jenisLaporan = $_GET['modal'];
+// Tampilkan modal kalau ada ?modal=hilang/?modal=temuan atau kembali dari
+// simpan.php yang gagal (?laporan=1&jenis=...).
+$jenisDariUrl = $_GET['modal'] ?? $_GET['jenis'] ?? null;
+
+if (isset($_GET['modal']) || isset($_GET['laporan'])) {
+    $jenisLaporan = in_array($jenisDariUrl, ['hilang', 'temuan'], true)
+        ? $jenisDariUrl
+        : 'hilang';
     $linkTutup = base_url('mahasiswa/dashboard.php');
     require_once APP_ROOT . '/App/views/components/mahasiswa/modal/modal-laporan.php';
 }

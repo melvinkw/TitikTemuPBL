@@ -8,7 +8,7 @@ require_once dirname(__DIR__) . '/queries/master_queries.php';
 /**
  * Penulisan data master (kategori, lokasi, pos penyerahan).
  *
- * Semua fungsi memvalidasi input dan melempar InvalidArgumentException untuk
+ * Semua fungsi memvalidasi input dan melempar UserVisibleException untuk
  * kesalahan yang boleh ditampilkan ke admin, atau RuntimeException untuk
  * kondisi data yang tidak memenuhi aturan. Halaman pemanggil menangkap
  * keduanya dan mengubahnya menjadi pesan flash.
@@ -20,11 +20,11 @@ function master_required_text(string $value, string $label, int $maxLength): str
     $value = trim($value);
 
     if ($value === '') {
-        throw new InvalidArgumentException("{$label} wajib diisi.");
+        throw new UserVisibleException("{$label} wajib diisi.");
     }
 
     if (text_length($value) > $maxLength) {
-        throw new InvalidArgumentException(
+        throw new UserVisibleException(
             "{$label} maksimal {$maxLength} karakter."
         );
     }
@@ -42,7 +42,7 @@ function master_optional_text(?string $value, string $label, int $maxLength): ?s
     }
 
     if (text_length($value) > $maxLength) {
-        throw new InvalidArgumentException(
+        throw new UserVisibleException(
             "{$label} maksimal {$maxLength} karakter."
         );
     }
@@ -54,21 +54,24 @@ function master_optional_text(?string $value, string $label, int $maxLength): ?s
 function master_require_id(int $id, string $label): int
 {
     if ($id < 1) {
-        throw new InvalidArgumentException("ID {$label} tidak valid.");
+        throw new UserVisibleException("ID {$label} tidak valid.");
     }
 
     return $id;
 }
 
 /** Mengubah pelanggaran UNIQUE menjadi pesan yang mudah dipahami. */
-function master_unique_error(PDOException $error, string $message): RuntimeException
+function master_unique_error(PDOException $error, string $message): UserVisibleException
 {
     if ($error->getCode() === '23505') {
-        return new RuntimeException($message, 0, $error);
+        return new UserVisibleException($message, 0, $error);
     }
 
-    return new RuntimeException(
-        'Data master gagal disimpan karena kesalahan database.',
+    // Kesalahan database selain duplikat: detail hanya ke log server.
+    $reference = log_internal_error('Data master gagal disimpan', $error);
+
+    return new UserVisibleException(
+        safe_error_message('Data master', $reference),
         0,
         $error
     );
@@ -132,7 +135,7 @@ function update_kategori(PDO $pdo, int $idKategori, string $nama, ?string $deskr
     }
 
     if ($statement->rowCount() !== 1) {
-        throw new RuntimeException('Kategori tidak ditemukan.');
+        throw new UserVisibleException('Kategori tidak ditemukan.');
     }
 }
 
@@ -153,7 +156,7 @@ function set_kategori_active(PDO $pdo, int $idKategori, bool $aktif): void
     ]);
 
     if ($statement->rowCount() !== 1) {
-        throw new RuntimeException('Kategori tidak ditemukan.');
+        throw new UserVisibleException('Kategori tidak ditemukan.');
     }
 }
 
@@ -215,7 +218,7 @@ function update_lokasi(PDO $pdo, int $idLokasi, string $nama, ?string $deskripsi
     }
 
     if ($statement->rowCount() !== 1) {
-        throw new RuntimeException('Lokasi tidak ditemukan.');
+        throw new UserVisibleException('Lokasi tidak ditemukan.');
     }
 }
 
@@ -236,7 +239,7 @@ function set_lokasi_active(PDO $pdo, int $idLokasi, bool $aktif): void
     ]);
 
     if ($statement->rowCount() !== 1) {
-        throw new RuntimeException('Lokasi tidak ditemukan.');
+        throw new UserVisibleException('Lokasi tidak ditemukan.');
     }
 }
 
@@ -249,7 +252,7 @@ function master_valid_jenis_pos(string $jenis): string
     $jenis = trim($jenis);
 
     if (!array_key_exists($jenis, get_jenis_pos_options())) {
-        throw new InvalidArgumentException('Jenis pos penyerahan tidak valid.');
+        throw new UserVisibleException('Jenis pos penyerahan tidak valid.');
     }
 
     return $jenis;
@@ -268,7 +271,7 @@ function master_require_lokasi(PDO $pdo, int $idLokasi): int
     $statement->execute(['id_lokasi' => $idLokasi]);
 
     if (!(bool) $statement->fetchColumn()) {
-        throw new InvalidArgumentException('Lokasi yang dipilih tidak ditemukan.');
+        throw new UserVisibleException('Lokasi yang dipilih tidak ditemukan.');
     }
 
     return $idLokasi;
@@ -370,7 +373,7 @@ function update_pos(
     }
 
     if ($statement->rowCount() !== 1) {
-        throw new RuntimeException('Pos penyerahan tidak ditemukan.');
+        throw new UserVisibleException('Pos penyerahan tidak ditemukan.');
     }
 }
 
@@ -391,6 +394,6 @@ function set_pos_active(PDO $pdo, int $idPos, bool $aktif): void
     ]);
 
     if ($statement->rowCount() !== 1) {
-        throw new RuntimeException('Pos penyerahan tidak ditemukan.');
+        throw new UserVisibleException('Pos penyerahan tidak ditemukan.');
     }
 }

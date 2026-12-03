@@ -22,6 +22,14 @@ if (PHP_SAPI !== 'cli' && session_status() === PHP_SESSION_NONE) {
         'path' => '/',
     ]);
 
+    // Header dasar untuk semua halaman. Dikirim sebelum output apa pun.
+    if (!headers_sent()) {
+        header('X-Frame-Options: DENY');
+        header('X-Content-Type-Options: nosniff');
+        header('Referrer-Policy: same-origin');
+        header("Content-Security-Policy: frame-ancestors 'none'");
+    }
+
     session_start();
 }
 

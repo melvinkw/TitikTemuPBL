@@ -15,7 +15,7 @@ require_once dirname(__DIR__) . '/queries/staff_queries.php';
  *   chk_pengguna_password_by_role -> password staff wajib terisi
  *
  * Kesalahan yang boleh ditampilkan ke admin dilempar sebagai
- * InvalidArgumentException, sedangkan kondisi data sebagai RuntimeException.
+ * UserVisibleException, sedangkan kondisi data sebagai RuntimeException.
  */
 
 /** Teks wajib dengan batas panjang karakter. */
@@ -24,11 +24,11 @@ function staff_required_text(string $value, string $label, int $maxLength): stri
     $value = trim($value);
 
     if ($value === '') {
-        throw new InvalidArgumentException("{$label} wajib diisi.");
+        throw new UserVisibleException("{$label} wajib diisi.");
     }
 
     if (text_length($value) > $maxLength) {
-        throw new InvalidArgumentException(
+        throw new UserVisibleException(
             "{$label} maksimal {$maxLength} karakter."
         );
     }
@@ -46,7 +46,7 @@ function staff_optional_text(?string $value, string $label, int $maxLength): ?st
     }
 
     if (text_length($value) > $maxLength) {
-        throw new InvalidArgumentException(
+        throw new UserVisibleException(
             "{$label} maksimal {$maxLength} karakter."
         );
     }
@@ -58,7 +58,7 @@ function staff_optional_text(?string $value, string $label, int $maxLength): ?st
 function staff_validate_role(string $role): string
 {
     if (!in_array($role, ['admin', 'petugas'], true)) {
-        throw new InvalidArgumentException('Role akun tidak dikenal.');
+        throw new UserVisibleException('Role akun tidak dikenal.');
     }
 
     return $role;
@@ -68,13 +68,13 @@ function staff_validate_role(string $role): string
 function staff_validate_username(PDO $pdo, string $username, ?int $ignoreId): string
 {
     if (preg_match('/^[A-Za-z][A-Za-z0-9._-]{3,49}$/', $username) !== 1) {
-        throw new InvalidArgumentException(
+        throw new UserVisibleException(
             'Username 4-50 karakter, diawali huruf, dan hanya boleh berisi huruf, angka, titik, garis bawah, atau tanda hubung.'
         );
     }
 
     if (staff_username_taken($pdo, $username, $ignoreId)) {
-        throw new InvalidArgumentException('Username sudah dipakai akun lain.');
+        throw new UserVisibleException('Username sudah dipakai akun lain.');
     }
 
     return $username;
@@ -90,11 +90,11 @@ function staff_validate_email(PDO $pdo, ?string $email, ?int $ignoreId): ?string
     }
 
     if (filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
-        throw new InvalidArgumentException('Format email tidak valid.');
+        throw new UserVisibleException('Format email tidak valid.');
     }
 
     if (staff_email_taken($pdo, $email, $ignoreId)) {
-        throw new InvalidArgumentException('Email sudah dipakai akun lain.');
+        throw new UserVisibleException('Email sudah dipakai akun lain.');
     }
 
     return $email;
@@ -104,13 +104,13 @@ function staff_validate_email(PDO $pdo, ?string $email, ?int $ignoreId): ?string
 function staff_hash_password(string $password): string
 {
     if (text_length($password) < 8) {
-        throw new InvalidArgumentException('Password minimal 8 karakter.');
+        throw new UserVisibleException('Password minimal 8 karakter.');
     }
 
     // bcrypt memotong input setelah 72 byte; tolak lebih awal agar tidak
     // ada karakter yang diam-diam diabaikan.
     if (strlen($password) > 72) {
-        throw new InvalidArgumentException('Password maksimal 72 karakter.');
+        throw new UserVisibleException('Password maksimal 72 karakter.');
     }
 
     return password_hash($password, PASSWORD_DEFAULT);
@@ -180,19 +180,19 @@ function update_staff_account(
     string $password
 ): void {
     if ($idPengguna < 1) {
-        throw new InvalidArgumentException('ID akun tidak valid.');
+        throw new UserVisibleException('ID akun tidak valid.');
     }
 
     $akun = find_staff_account($pdo, $idPengguna);
 
     if ($akun === null) {
-        throw new RuntimeException('Akun staff tidak ditemukan.');
+        throw new UserVisibleException('Akun staff tidak ditemukan.');
     }
 
     $role = staff_validate_role($role);
 
     if ($idPengguna === $idAdmin && $role !== 'admin') {
-        throw new RuntimeException(
+        throw new UserVisibleException(
             'Role akun sendiri tidak dapat diubah dari administrator.'
         );
     }
@@ -240,11 +240,11 @@ function update_staff_account(
 function set_staff_active(PDO $pdo, int $idPengguna, bool $aktif, int $idAdmin): void
 {
     if ($idPengguna < 1) {
-        throw new InvalidArgumentException('ID akun tidak valid.');
+        throw new UserVisibleException('ID akun tidak valid.');
     }
 
     if ($idPengguna === $idAdmin && !$aktif) {
-        throw new RuntimeException('Akun sendiri tidak dapat dinonaktifkan.');
+        throw new UserVisibleException('Akun sendiri tidak dapat dinonaktifkan.');
     }
 
     $sql = <<<'SQL'
@@ -263,6 +263,6 @@ function set_staff_active(PDO $pdo, int $idPengguna, bool $aktif, int $idAdmin):
     ]);
 
     if ($statement->rowCount() === 0) {
-        throw new RuntimeException('Akun staff tidak ditemukan.');
+        throw new UserVisibleException('Akun staff tidak ditemukan.');
     }
 }

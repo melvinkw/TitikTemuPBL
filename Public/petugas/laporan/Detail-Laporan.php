@@ -165,6 +165,10 @@ require_once APP_ROOT . '/App/views/components/petugas/navbar.php';
             <!-- Desc barang -->
             <div class="mb-5 space-y-2 text-sm text-tt-navy">
 
+                <p class="whitespace-pre-line break-words">
+                    <?= h($report['deskripsi'] ?? '-') ?>
+                </p>
+
                 <p>
                     <?= h($report['lokasi_kejadian'] ?? '-') ?>
                 </p>

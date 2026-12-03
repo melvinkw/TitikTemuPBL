@@ -60,7 +60,7 @@ try {
     ]);
 
     redirect('/admin/klaim/verifikasi.php');
-} catch (InvalidArgumentException | RuntimeException $error) {
+} catch (UserVisibleException $error) {
     flash([
         'type' => 'error',
         'message' => $error->getMessage(),

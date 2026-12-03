@@ -5,15 +5,18 @@ declare(strict_types=1);
 require_once dirname(__DIR__, 3) . '/App/config/bootstrap.php';
 require_once APP_ROOT . '/App/helpers/auth.php';
 require_once APP_ROOT . '/App/actions/pengumuman_actions.php';
+
 $currentUser = auth_require_role(['mahasiswa']);
 
 require_post();
 verify_csrf();
+
 $jenisKembali = $_POST['jenis'] ?? 'hilang';
 
 if (!in_array($jenisKembali, ['hilang', 'temuan'], true)) {
     $jenisKembali = 'hilang';
 }
+
 try {
     $idPengumuman = submit_pengumuman_report(
         (int) $currentUser['id_pengguna'],
@@ -28,27 +31,20 @@ try {
     ]);
 
     redirect('/mahasiswa/dashboard.php');
-} catch (InvalidArgumentException $error) {
-    http_response_code(422);
+} catch (UserVisibleException $error) {
+    flash([
+        'type' => 'error',
+        'message' => $error->getMessage(),
+    ]);
 
-    exit(
-        'VALIDASI GAGAL: ' . h($error->getMessage())
-    );
-
+    redirect('/mahasiswa/dashboard.php?laporan=1&jenis=' . urlencode($jenisKembali));
 } catch (Throwable $error) {
-    error_log(
-        '[TitikTemu] Gagal menyimpan laporan: '
-        . get_class($error)
-        . ' - '
-        . $error->getMessage()
-    );
+    $reference = log_internal_error('Gagal menyimpan laporan', $error);
 
-    http_response_code(500);
+    flash([
+        'type' => 'error',
+        'message' => safe_error_message('Laporan', $reference),
+    ]);
 
-    exit(
-        'KESALAHAN SERVER: '
-        . h(get_class($error))
-        . ' - '
-        . h($error->getMessage())
-    );
+    redirect('/mahasiswa/dashboard.php?laporan=1&jenis=' . urlencode($jenisKembali));
 }

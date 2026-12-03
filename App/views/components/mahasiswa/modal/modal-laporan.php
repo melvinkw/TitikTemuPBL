@@ -116,6 +116,7 @@ $linkTutup    = $linkTutup ?? '#';
                     <input
                         type="datetime-local"
                         name="tanggal_waktu_kejadian"
+                        id="tanggal-kejadian"
                         required
                         class="h-12 w-full rounded-[10px] border border-tt-outline bg-white px-3 text-sm">
                     <img src="<?= base_url('assets/images/icon-kalender.svg') ?>" alt="" class="pointer-events-none absolute right-3 top-3.5 h-[21px] w-[22px]">
@@ -126,13 +127,25 @@ $linkTutup    = $linkTutup ?? '#';
                     Lokasi Kejadian*
                 </label>
 
-                <input
-                    type="text"
-                    name="lokasi_kejadian"
-                    placeholder="Contoh: Depan Lab Komputer Gedung Teknik Informasi"
-                    maxlength="200"
-                    required
-                    class="mt-2 h-12 w-full rounded-[10px] border border-tt-outline px-3 text-sm placeholder:text-tt-outline">
+                <div class="relative mt-2">
+                    <select
+                        name="id_lokasi"
+                        required
+                        class="h-12 w-full appearance-none rounded-[10px] border border-tt-outline bg-white px-3 pr-12 text-sm">
+                        <option value="">Pilih Lokasi</option>
+
+                        <?php foreach ($lokasiAktif as $lokasi): ?>
+                            <option value="<?= (int) $lokasi['id_lokasi'] ?>">
+                                <?= h($lokasi['nama_lokasi']) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+
+                    <img
+                        src="<?= h(base_url('assets/images/icon-chevron-down.svg')) ?>"
+                        alt=""
+                        class="pointer-events-none absolute right-3 top-3 h-6 w-6">
+                </div>
             </div> <!-- Penutup kolom lokasi -->
         </div> <!-- Penutup grid tanggal dan lokasi -->
 
@@ -151,12 +164,14 @@ $linkTutup    = $linkTutup ?? '#';
                     name="foto[]"
                     id="foto"
                     multiple
-                    accept=".jpg,.jpeg,.png,.webp,.pdf"
+                    accept=".jpg,.jpeg,.png,.webp"
                     class="mt-2 w-full rounded-[10px] border border-tt-outline p-3 text-sm">
 
-                <p class="mt-2 text-xs">
-                    JPG, PNG, WebP, PDF maksimal 5 MB.
+                <p class="mt-2 text-xs" id="foto-hint">
+                    Maksimal 3 foto, format JPG, PNG, atau WebP, maksimal 5 MB per file.
                 </p>
+
+                <p class="mt-1 hidden text-xs text-red-600" id="foto-error" role="alert"></p>
             </div>
 
             <!-- Pos penyerahan -->
@@ -185,6 +200,7 @@ $linkTutup    = $linkTutup ?? '#';
         <div class="mt-4 flex gap-2.5 p-2.5">
             <button
                 type="submit"
+                id="tombol-kirim"
                 class="h-[43px] rounded-[10px] bg-tt-navy px-[11px] text-sm font-semibold text-white hover:bg-tt-orange hover:text-tt-navy">
                 Kirim Laporan
             </button>
@@ -207,6 +223,11 @@ $linkTutup    = $linkTutup ?? '#';
         const fotoField = document.getElementById('foto-field');
         const fotoInput = document.getElementById('foto');
         const fotoLabel = document.getElementById('label-foto');
+        const fotoError = document.getElementById('foto-error');
+        const tanggalInput = document.getElementById('tanggal-kejadian');
+        const form = jenisSelect ? jenisSelect.form : null;
+        const tombolKirim = document.getElementById('tombol-kirim');
+        const MAX_FOTO = 3;
 
         if (
             !jenisSelect ||
@@ -214,10 +235,71 @@ $linkTutup    = $linkTutup ?? '#';
             !posSelect ||
             !fotoField ||
             !fotoInput ||
-            !fotoLabel
+            !fotoLabel ||
+            !form
         ) {
             return;
         }
+
+        // Batasi tanggal kejadian maksimal waktu sekarang (waktu lokal).
+        function setTanggalMaksimal() {
+            if (!tanggalInput) {
+                return;
+            }
+
+            const now = new Date();
+            const pad = (n) => String(n).padStart(2, '0');
+
+            tanggalInput.max =
+                now.getFullYear() +
+                '-' + pad(now.getMonth() + 1) +
+                '-' + pad(now.getDate()) +
+                'T' + pad(now.getHours()) +
+                ':' + pad(now.getMinutes());
+        }
+
+        // Cegah lebih dari 3 foto dipilih sebelum form dikirim.
+        function periksaJumlahFoto() {
+            let bermasalah = false;
+
+            if (fotoError) {
+                fotoError.classList.add('hidden');
+                fotoError.textContent = '';
+            }
+
+            if (fotoInput.files && fotoInput.files.length > MAX_FOTO) {
+                fotoInput.value = '';
+                bermasalah = true;
+
+                if (fotoError) {
+                    fotoError.textContent =
+                        'Maksimal 3 foto. Pilih ulang file yang ingin diunggah.';
+                    fotoError.classList.remove('hidden');
+                }
+            }
+
+            return !bermasalah;
+        }
+
+        if (fotoInput) {
+            fotoInput.addEventListener('change', periksaJumlahFoto);
+        }
+
+        // Cegah pengiriman ganda: tombol dikunci sekali form dikirim.
+        form.addEventListener('submit', function(event) {
+            if (!periksaJumlahFoto()) {
+                event.preventDefault();
+                return;
+            }
+
+            if (tombolKirim) {
+                tombolKirim.disabled = true;
+                tombolKirim.classList.add('opacity-60', 'cursor-not-allowed');
+                tombolKirim.textContent = 'Mengirim…';
+            }
+        });
+
+        setTanggalMaksimal();
 
         function updateForm(updateUrl = false) {
             const isTemuan = jenisSelect.value === 'temuan';

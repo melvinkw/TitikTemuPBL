@@ -16,7 +16,7 @@
  * maka data contoh ini tidak dipakai.
  */
 $judulHalaman = 'Rekapitulasi Barang';
-$deskripsiHalaman = 'Lihat jumlah laporan per bulan berdasarkan jenis, status, kategori, dan lokasi kejadian.';
+$deskripsiHalaman = 'Lihat jumlah laporan pada rentang tanggal tertentu berdasarkan jenis, status, kategori, dan lokasi kejadian.';
 
 $statistik = $statistik ?? [
     ['angka' => 128, 'label' => 'Total Laporan Pada Bulan Terpilih'],
@@ -40,8 +40,9 @@ $perLokasi = $perLokasi ?? [
     ['nama' => 'LPR 8', 'total' => 3, 'selesai' => 2],
 ];
 
-// Halaman boleh mengisi $bulan (format YYYY-MM) dan $rekapError.
-$bulan = $bulan ?? '';
+// Halaman mengisi $tanggalMulaiInput & $tanggalAkhirInput (Y-m-d) dan $rekapError.
+$tanggalMulaiInput = $tanggalMulaiInput ?? date('Y-m-01');
+$tanggalAkhirInput = $tanggalAkhirInput ?? date('Y-m-d');
 $rekapError = $rekapError ?? null;
 
 // Tabel kategori & lokasi bentuknya sama: judul => [judul kolom pertama, data]
@@ -53,17 +54,30 @@ $tabelRingkasan = [
 <div class="flex flex-col gap-4">
     <?php require APP_ROOT . '/App/views/components/judul-halaman.php'; ?>
 
-    <!-- Filter bulan -->
+    <!-- Filter rentang tanggal -->
     <form method="get" class="tt-card flex flex-col gap-4 p-4.5 md:flex-row">
         <label class="flex-1">
-            <span class="tt-label">Bulan</span>
+            <span class="tt-label">Dari tanggal</span>
             <span class="relative block">
-                <input type="month" name="bulan" value="<?= h($bulan) ?>"
+                <input type="date" name="tanggal_mulai" value="<?= h($tanggalMulaiInput) ?>"
+                       max="<?= h($tanggalAkhirInput) ?>" required
                        class="tt-input h-12 pr-11 [&::-webkit-calendar-picker-indicator]:opacity-0">
                 <img src="<?= h(base_url('assets/images/icon-kalender.svg')) ?>" alt=""
                      class="pointer-events-none absolute top-3.25 right-3 h-5.75 w-6">
             </span>
         </label>
+
+        <label class="flex-1">
+            <span class="tt-label">Sampai tanggal</span>
+            <span class="relative block">
+                <input type="date" name="tanggal_akhir" value="<?= h($tanggalAkhirInput) ?>"
+                       min="<?= h($tanggalMulaiInput) ?>" required
+                       class="tt-input h-12 pr-11 [&::-webkit-calendar-picker-indicator]:opacity-0">
+                <img src="<?= h(base_url('assets/images/icon-kalender.svg')) ?>" alt=""
+                     class="pointer-events-none absolute top-3.25 right-3 h-5.75 w-6">
+            </span>
+        </label>
+
         <div class="flex flex-1 items-end md:px-2.5">
             <button type="submit" class="tt-btn w-full">Tampilkan Rekap</button>
         </div>

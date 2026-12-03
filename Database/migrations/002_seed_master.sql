@@ -2,6 +2,8 @@
 -- For future changes, create a new numbered file (example: 003_add_column_x.sql).
 
 -- Data master awal. Aman dijalankan berulang kali karena menggunakan ON CONFLICT.
+-- Tidak ada BEGIN/COMMIT di sini: psql menjalankan file ini sebagai satu
+-- transaksi implisit, dan COMMIT tanpa BEGIN memotong transaksi pemanggil.
 INSERT INTO kategori(nama_kategori,deskripsi) VALUES
  ('Elektronik','Perangkat elektronik dan aksesori'),
  ('Dokumen','KTM, kartu, surat, dan dokumen'),
@@ -22,6 +24,5 @@ INSERT INTO lokasi(nama_lokasi,deskripsi) VALUES
  ('Ruang administrasi JTI','Ruang administrasi jurusan'),
  ('Area kampus lainnya','Area kampus lainnya')
 ON CONFLICT(nama_lokasi) DO NOTHING;
-COMMIT;
 -- Titik penyerahan tidak dibuat otomatis karena nama/lokasi resminya harus ditetapkan tim.
 -- Tambahkan dari halaman Admin > Data Master > Pos Penyerahan.

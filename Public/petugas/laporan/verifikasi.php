@@ -67,7 +67,7 @@ try {
 
     redirect('/petugas/laporan/Laporan-Masuk.php');
 
-} catch (InvalidArgumentException | RuntimeException $error) {
+} catch (UserVisibleException $error) {
 
     // Error validasi atau kondisi bisnis yang aman ditampilkan.
     flash([

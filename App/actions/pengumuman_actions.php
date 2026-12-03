@@ -16,13 +16,13 @@ const TITIKTEMU_MAX_REPORT_DESCRIPTION_LENGTH = 5000;
 function report_positive_id(mixed $value, string $fieldLabel): int
 {
     if (!is_string($value) && !is_int($value)) {
-        throw new InvalidArgumentException($fieldLabel . ' wajib dipilih.');
+        throw new UserVisibleException($fieldLabel . ' wajib dipilih.');
     }
 
     $id = filter_var((string) $value, FILTER_VALIDATE_INT);
 
     if ($id === false || $id < 1) {
-        throw new InvalidArgumentException($fieldLabel . ' tidak valid.');
+        throw new UserVisibleException($fieldLabel . ' tidak valid.');
     }
 
     return (int) $id;
@@ -34,7 +34,7 @@ function report_post_text(array $post, string $key, string $label): string
     $value = $post[$key] ?? null;
 
     if (!is_string($value)) {
-        throw new InvalidArgumentException($label . ' wajib diisi.');
+        throw new UserVisibleException($label . ' wajib diisi.');
     }
 
     return trim($value);
@@ -57,7 +57,7 @@ function normalize_report_uploads(?array $fileBag): array
     $errors = $fileBag['error'] ?? null;
 
     if (!is_array($names) || !is_array($temporaryNames) || !is_array($errors)) {
-        throw new InvalidArgumentException('Format unggahan foto tidak valid.');
+        throw new UserVisibleException('Format unggahan foto tidak valid.');
     }
 
     if (!class_exists('finfo')) {
@@ -68,7 +68,6 @@ function normalize_report_uploads(?array $fileBag): array
         'image/jpeg' => 'jpg',
         'image/png' => 'png',
         'image/webp' => 'webp',
-        'application/pdf' => 'pdf',
     ];
 
     $fileInfo = new finfo(FILEINFO_MIME_TYPE);
@@ -83,32 +82,32 @@ function normalize_report_uploads(?array $fileBag): array
 
         if ($uploadError !== UPLOAD_ERR_OK) {
             if (in_array($uploadError, [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true)) {
-                throw new InvalidArgumentException('Ukuran foto terlalu besar. Maksimal 5 MB per file.');
+                throw new UserVisibleException('Ukuran foto terlalu besar. Maksimal 5 MB per file.');
             }
 
-            throw new InvalidArgumentException('Salah satu file gagal diunggah. Pilih ulang file tersebut.');
+            throw new UserVisibleException('Salah satu file gagal diunggah. Pilih ulang file tersebut.');
         }
 
         $temporaryFile = $temporaryNames[$index] ?? '';
 
         if (!is_string($temporaryFile) || $temporaryFile === '' || !is_uploaded_file($temporaryFile)) {
-            throw new InvalidArgumentException('File unggahan tidak dikenali. Silakan pilih ulang file.');
+            throw new UserVisibleException('File unggahan tidak dikenali. Silakan pilih ulang file.');
         }
 
         $actualSize = filesize($temporaryFile);
 
         if ($actualSize === false || $actualSize < 1) {
-            throw new InvalidArgumentException('File kosong atau tidak dapat dibaca.');
+            throw new UserVisibleException('File kosong atau tidak dapat dibaca.');
         }
 
         if ($actualSize > TITIKTEMU_MAX_REPORT_PHOTO_SIZE) {
-            throw new InvalidArgumentException('Ukuran foto maksimal 5 MB per file.');
+            throw new UserVisibleException('Ukuran foto maksimal 5 MB per file.');
         }
 
         $mimeType = $fileInfo->file($temporaryFile);
 
         if (!is_string($mimeType) || !isset($allowedMimeTypes[$mimeType])) {
-            throw new InvalidArgumentException('Format file harus JPG, PNG, WebP, atau PDF.');
+            throw new UserVisibleException('Format file harus JPG, PNG, atau WebP.');
         }
 
         $originalName = is_string($submittedName) ? $submittedName : 'file';
@@ -137,7 +136,7 @@ function normalize_report_uploads(?array $fileBag): array
     }
 
     if (count($normalized) > TITIKTEMU_MAX_REPORT_PHOTOS) {
-        throw new InvalidArgumentException('Maksimal 3 file untuk setiap laporan.');
+        throw new UserVisibleException('Maksimal 3 file untuk setiap laporan.');
     }
 
     return $normalized;
@@ -162,24 +161,24 @@ function normalize_report_uploads(?array $fileBag): array
 function submit_pengumuman_report(int $idPengguna, array $post, array $files): int
 {
     if ($idPengguna < 1) {
-        throw new InvalidArgumentException('Sesi pengguna tidak valid. Silakan login kembali.');
+        throw new UserVisibleException('Sesi pengguna tidak valid. Silakan login kembali.');
     }
 
     $jenis = report_post_text($post, 'jenis', 'Jenis laporan');
 
     if (!in_array($jenis, ['hilang', 'temuan'], true)) {
-        throw new InvalidArgumentException('Jenis laporan tidak dikenal.');
+        throw new UserVisibleException('Jenis laporan tidak dikenal.');
     }
 
     $idKategori = report_positive_id($post['id_kategori'] ?? null, 'Kategori barang');
+    $idLokasi = report_positive_id($post['id_lokasi'] ?? null, 'Lokasi kejadian');
     $judul = report_post_text($post, 'judul', 'Nama barang');
     $emailKontak = report_post_text($post, 'email_kontak', 'Email kontak');
     $deskripsi = report_post_text($post, 'deskripsi', 'Deskripsi barang');
-    $lokasiKejadian = report_post_text($post, 'lokasi_kejadian', 'Lokasi kejadian');
     $tanggalInput = report_post_text($post, 'tanggal_waktu_kejadian', 'Tanggal dan waktu kejadian');
 
     if ($judul === '' || text_length($judul) > 150) {
-        throw new InvalidArgumentException('Nama barang wajib diisi dan maksimal 150 karakter.');
+        throw new UserVisibleException('Nama barang wajib diisi dan maksimal 150 karakter.');
     }
 
     if (
@@ -187,22 +186,14 @@ function submit_pengumuman_report(int $idPengguna, array $post, array $files): i
         || text_length($emailKontak) > 254
         || filter_var($emailKontak, FILTER_VALIDATE_EMAIL) === false
     ) {
-        throw new InvalidArgumentException('Masukkan alamat email kontak yang valid.');
+        throw new UserVisibleException('Masukkan alamat email kontak yang valid.');
     }
 
     if ($deskripsi === '' || text_length($deskripsi) > TITIKTEMU_MAX_REPORT_DESCRIPTION_LENGTH) {
-        throw new InvalidArgumentException('Deskripsi wajib diisi dan maksimal 5.000 karakter.');
+        throw new UserVisibleException('Deskripsi wajib diisi dan maksimal 5.000 karakter.');
     }
 
-    if ($lokasiKejadian === '' || text_length($lokasiKejadian) > 200) {
-        throw new InvalidArgumentException('Lokasi kejadian wajib diisi dan maksimal 200 karakter.');
-    }
-
-    try {
-        $tanggalWaktu = parse_datetime_local($tanggalInput);
-    } catch (RuntimeException $error) {
-        throw new InvalidArgumentException($error->getMessage(), 0, $error);
-    }
+    $tanggalWaktu = parse_datetime_local($tanggalInput);
 
     $idPos = null;
 
@@ -217,7 +208,7 @@ function submit_pengumuman_report(int $idPengguna, array $post, array $files): i
     );
 
     if ($jenis === 'temuan' && $photoFiles === []) {
-        throw new InvalidArgumentException('Foto wajib diunggah untuk laporan barang temuan.');
+        throw new UserVisibleException('Foto wajib diunggah untuk laporan barang temuan.');
     }
 
     $pdo = db();
@@ -228,16 +219,25 @@ function submit_pengumuman_report(int $idPengguna, array $post, array $files): i
         $pdo->beginTransaction();
 
         if (!kategori_aktif_tersedia($pdo, $idKategori)) {
-            throw new InvalidArgumentException('Kategori sudah tidak tersedia. Muat ulang halaman lalu pilih kategori lain.');
+            throw new UserVisibleException('Kategori sudah tidak tersedia. Muat ulang halaman lalu pilih kategori lain.');
+        }
+
+        // Lokasi wajib berasal dari data master aktif. Nama lokasi tetap
+        // disimpan sebagai teks agar filter dan rekapitulasi lama tetap jalan.
+        $lokasiKejadian = lokasi_aktif_nama($pdo, $idLokasi);
+
+        if ($lokasiKejadian === null) {
+            throw new UserVisibleException('Lokasi kejadian sudah tidak tersedia. Muat ulang halaman lalu pilih lokasi lain.');
         }
 
         if ($jenis === 'temuan' && ($idPos === null || !pos_aktif_tersedia($pdo, $idPos))) {
-            throw new InvalidArgumentException('Titik penyerahan sudah tidak tersedia. Muat ulang halaman lalu pilih pos lain.');
+            throw new UserVisibleException('Titik penyerahan sudah tidak tersedia. Muat ulang halaman lalu pilih pos lain.');
         }
 
         $idPengumuman = insert_pengumuman_record($pdo, [
             'id_pengguna' => $idPengguna,
             'id_kategori' => $idKategori,
+            'id_lokasi' => $idLokasi,
             'id_pos' => $idPos,
             'jenis' => $jenis,
             'judul' => $judul,

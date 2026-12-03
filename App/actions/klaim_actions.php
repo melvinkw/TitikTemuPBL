@@ -16,7 +16,7 @@ function claim_post_text(array $post, string $key, string $label): string
     $value = $post[$key] ?? null;
 
     if (!is_string($value)) {
-        throw new InvalidArgumentException($label . ' wajib diisi.');
+        throw new UserVisibleException($label . ' wajib diisi.');
     }
 
     return trim($value);
@@ -26,13 +26,13 @@ function claim_post_text(array $post, string $key, string $label): string
 function claim_positive_id(mixed $value): int
 {
     if (!is_string($value) && !is_int($value)) {
-        throw new InvalidArgumentException('ID laporan tidak valid.');
+        throw new UserVisibleException('ID laporan tidak valid.');
     }
 
     $id = filter_var((string) $value, FILTER_VALIDATE_INT);
 
     if ($id === false || $id < 1) {
-        throw new InvalidArgumentException('ID laporan tidak valid.');
+        throw new UserVisibleException('ID laporan tidak valid.');
     }
 
     return (int) $id;
@@ -47,21 +47,21 @@ function claim_positive_id(mixed $value): int
 function normalize_claim_evidence(?array $file): array
 {
     if ($file === null || !isset($file['error'])) {
-        throw new InvalidArgumentException('Foto bukti kepemilikan wajib diunggah.');
+        throw new UserVisibleException('Foto bukti kepemilikan wajib diunggah.');
     }
 
     $error = (int) $file['error'];
 
     if ($error === UPLOAD_ERR_NO_FILE) {
-        throw new InvalidArgumentException('Foto bukti kepemilikan wajib diunggah.');
+        throw new UserVisibleException('Foto bukti kepemilikan wajib diunggah.');
     }
 
     if ($error !== UPLOAD_ERR_OK) {
         if (in_array($error, [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true)) {
-            throw new InvalidArgumentException('Ukuran file maksimal 5 MB.');
+            throw new UserVisibleException('Ukuran file maksimal 5 MB.');
         }
 
-        throw new InvalidArgumentException('File bukti gagal diunggah. Silakan pilih ulang.');
+        throw new UserVisibleException('File bukti gagal diunggah. Silakan pilih ulang.');
     }
 
     $temporaryFile = $file['tmp_name'] ?? null;
@@ -71,17 +71,17 @@ function normalize_claim_evidence(?array $file): array
         || $temporaryFile === ''
         || !is_uploaded_file($temporaryFile)
     ) {
-        throw new InvalidArgumentException('File unggahan tidak dikenali. Silakan pilih ulang.');
+        throw new UserVisibleException('File unggahan tidak dikenali. Silakan pilih ulang.');
     }
 
     $size = filesize($temporaryFile);
 
     if ($size === false || $size < 1) {
-        throw new InvalidArgumentException('File kosong atau tidak dapat dibaca.');
+        throw new UserVisibleException('File kosong atau tidak dapat dibaca.');
     }
 
     if ($size > TITIKTEMU_MAX_CLAIM_EVIDENCE_SIZE) {
-        throw new InvalidArgumentException('Ukuran file maksimal 5 MB.');
+        throw new UserVisibleException('Ukuran file maksimal 5 MB.');
     }
 
     if (!class_exists('finfo')) {
@@ -97,7 +97,7 @@ function normalize_claim_evidence(?array $file): array
     ];
 
     if (!is_string($mimeType) || !isset($allowedTypes[$mimeType])) {
-        throw new InvalidArgumentException('Format bukti harus JPG, PNG, WebP, atau PDF.');
+        throw new UserVisibleException('Format bukti harus JPG, PNG, WebP, atau PDF.');
     }
 
     $originalName = $file['name'] ?? 'bukti';
@@ -126,7 +126,7 @@ function normalize_claim_evidence(?array $file): array
 /** Nama bucket klaim private, dapat dioverride melalui .env. */
 function supabase_storage_claim_bucket(): string
 {
-    $bucket = trim((string) ($_ENV['SUPABASE_BUCKET_CLAIMS'] ?? 'klaim-private'));
+    $bucket = supabase_storage_env('SUPABASE_BUCKET_CLAIMS', 'klaim-private');
 
     if (preg_match('/^[a-z0-9][a-z0-9_-]{1,62}$/', $bucket) !== 1) {
         throw new RuntimeException('Nama bucket bukti klaim tidak valid.');
@@ -142,7 +142,7 @@ function supabase_storage_claim_bucket(): string
 function submit_mahasiswa_claim(int $idPengguna, array $post, array $files): int
 {
     if ($idPengguna < 1) {
-        throw new InvalidArgumentException('Sesi pengguna tidak valid. Silakan login kembali.');
+        throw new UserVisibleException('Sesi pengguna tidak valid. Silakan login kembali.');
     }
 
     $idPengumuman = claim_positive_id($post['id_pengumuman'] ?? null);
@@ -152,7 +152,7 @@ function submit_mahasiswa_claim(int $idPengguna, array $post, array $files): int
         $deskripsiBukti === ''
         || text_length($deskripsiBukti) > TITIKTEMU_MAX_CLAIM_DESCRIPTION_LENGTH
     ) {
-        throw new InvalidArgumentException('Deskripsi bukti wajib diisi dan maksimal 3.000 karakter.');
+        throw new UserVisibleException('Deskripsi bukti wajib diisi dan maksimal 3.000 karakter.');
     }
 
     $evidence = normalize_claim_evidence(
@@ -171,13 +171,13 @@ function submit_mahasiswa_claim(int $idPengguna, array $post, array $files): int
         $report = get_mahasiswa_claimable_report($pdo, $idPengumuman, $idPengguna);
 
         if ($report === null) {
-            throw new InvalidArgumentException(
+            throw new UserVisibleException(
                 'Barang tidak tersedia untuk diklaim atau bukan barang temuan milik pengguna lain.'
             );
         }
 
         if (find_mahasiswa_active_claim($pdo, $idPengumuman, $idPengguna) !== null) {
-            throw new InvalidArgumentException('Kamu sudah memiliki klaim aktif untuk barang ini.');
+            throw new UserVisibleException('Kamu sudah memiliki klaim aktif untuk barang ini.');
         }
 
         $uploadedPath = 'klaim/'
@@ -219,7 +219,7 @@ function submit_mahasiswa_claim(int $idPengguna, array $post, array $files): int
 
         // Unique index PostgreSQL tetap menjadi perlindungan terhadap request bersamaan.
         if ($error instanceof PDOException && $error->getCode() === '23505') {
-            throw new InvalidArgumentException(
+            throw new UserVisibleException(
                 'Klaim aktif untuk barang ini sudah pernah kamu ajukan.',
                 0,
                 $error

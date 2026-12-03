@@ -6,11 +6,13 @@ require_once dirname(__DIR__, 2) . '/App/config/bootstrap.php';
 require_once APP_ROOT . '/App/config/database.php';
 require_once APP_ROOT . '/App/helpers/auth.php';
 require_once APP_ROOT . '/App/queries/petugas_dashboard_queries.php';
+
+$currentUser = auth_require_role(['petugas']);
+
+$pageTitle = 'Dashboard Petugas';
+
 require_once APP_ROOT . '/App/views/components/header.php';
 require_once APP_ROOT . '/App/views/components/petugas/navbar.php';
-
-$pageTitle = 'Dashboard Petugas'; 
-$currentUser = auth_require_role(['petugas']);
 
 $dashboardError = null;
 

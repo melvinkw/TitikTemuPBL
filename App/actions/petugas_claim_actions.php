@@ -24,13 +24,13 @@ function verify_petugas_claim(
 ): string {
 
     if ($idKlaim < 1 || $idPetugas < 1) {
-        throw new InvalidArgumentException(
+        throw new UserVisibleException(
             'Identitas klaim atau petugas tidak valid.'
         );
     }
 
     if (!in_array($keputusan, ['setujui', 'tolak'], true)) {
-        throw new InvalidArgumentException(
+        throw new UserVisibleException(
             'Keputusan verifikasi tidak valid.'
         );
     }
@@ -38,13 +38,13 @@ function verify_petugas_claim(
     $catatan = trim($catatan ?? '');
 
     if (strlen($catatan) > 2000) {
-        throw new InvalidArgumentException(
+        throw new UserVisibleException(
             'Catatan maksimal 2.000 karakter.'
         );
     }
 
     if ($keputusan === 'tolak' && $catatan === '') {
-        throw new InvalidArgumentException(
+        throw new UserVisibleException(
             'Catatan wajib diisi ketika klaim ditolak.'
         );
     }
@@ -74,7 +74,7 @@ function verify_petugas_claim(
                 true
             )
         ) {
-            throw new RuntimeException(
+            throw new UserVisibleException(
                 'Akun petugas tidak aktif atau tidak memiliki izin.'
             );
         }
@@ -107,13 +107,13 @@ function verify_petugas_claim(
         $claim = $lock->fetch(PDO::FETCH_ASSOC);
 
         if (!$claim) {
-            throw new RuntimeException(
+            throw new UserVisibleException(
                 'Klaim tidak ditemukan.'
             );
         }
 
         if ($claim['status_verifikasi'] !== 'menunggu') {
-            throw new RuntimeException(
+            throw new UserVisibleException(
                 'Klaim sudah diproses sebelumnya.'
             );
         }
@@ -123,7 +123,7 @@ function verify_petugas_claim(
             || $claim['status_barang'] !== 'tersedia'
             || (int) $claim['pemilik_laporan'] === (int) $claim['id_pengguna']
         ) {
-            throw new RuntimeException(
+            throw new UserVisibleException(
                 'Barang tidak lagi memenuhi syarat verifikasi klaim.'
             );
         }
@@ -156,7 +156,7 @@ function verify_petugas_claim(
         ]);
 
         if ($updateClaim->rowCount() !== 1) {
-            throw new RuntimeException(
+            throw new UserVisibleException(
                 'Klaim berubah. Silakan muat ulang halaman.'
             );
         }
@@ -181,7 +181,7 @@ function verify_petugas_claim(
             ]);
 
             if ($updateReport->rowCount() !== 1) {
-                throw new RuntimeException(
+                throw new UserVisibleException(
                     'Status barang berubah. Verifikasi dibatalkan.'
                 );
             }
@@ -229,7 +229,7 @@ function verify_petugas_claim(
             $error instanceof PDOException
             && $error->getCode() === '23505'
         ) {
-            throw new RuntimeException(
+            throw new UserVisibleException(
                 'Barang sudah memiliki klaim aktif atau sudah diterima.',
                 0,
                 $error

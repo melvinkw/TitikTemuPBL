@@ -26,17 +26,17 @@ function confirm_mahasiswa_claim_received(
     ?string $komentar
 ): array {
     if ($idKlaim < 1 || $idPengguna < 1) {
-        throw new InvalidArgumentException('Identitas klaim tidak valid.');
+        throw new UserVisibleException('Identitas klaim tidak valid.');
     }
 
     if ($rating < 1 || $rating > 5) {
-        throw new InvalidArgumentException('Rating feedback harus antara 1 sampai 5.');
+        throw new UserVisibleException('Rating feedback harus antara 1 sampai 5.');
     }
 
     $komentar = trim($komentar ?? '');
 
     if (text_length($komentar) > TITIKTEMU_MAX_CLAIM_FEEDBACK_LENGTH) {
-        throw new InvalidArgumentException(
+        throw new UserVisibleException(
             'Komentar feedback maksimal 1.000 karakter.'
         );
     }
@@ -71,15 +71,15 @@ function confirm_mahasiswa_claim_received(
         $claim = $lock->fetch(PDO::FETCH_ASSOC);
 
         if (!$claim) {
-            throw new RuntimeException('Klaim tidak ditemukan.');
+            throw new UserVisibleException('Klaim tidak ditemukan.');
         }
 
         if ($claim['status_verifikasi'] === 'diterima') {
-            throw new RuntimeException('Klaim ini sudah dikonfirmasi diterima.');
+            throw new UserVisibleException('Klaim ini sudah dikonfirmasi diterima.');
         }
 
         if ($claim['status_verifikasi'] !== 'siap_diambil') {
-            throw new RuntimeException(
+            throw new UserVisibleException(
                 'Klaim belum siap dikonfirmasi. Tunggu verifikasi petugas.'
             );
         }
@@ -88,7 +88,7 @@ function confirm_mahasiswa_claim_received(
             $claim['jenis'] !== 'temuan'
             || $claim['status_barang'] !== 'diproses'
         ) {
-            throw new RuntimeException(
+            throw new UserVisibleException(
                 'Status barang tidak sesuai untuk konfirmasi penerimaan.'
             );
         }
@@ -111,7 +111,7 @@ function confirm_mahasiswa_claim_received(
         ]);
 
         if ($updateClaim->rowCount() !== 1) {
-            throw new RuntimeException(
+            throw new UserVisibleException(
                 'Klaim berubah. Silakan muat ulang halaman.'
             );
         }
@@ -130,7 +130,7 @@ function confirm_mahasiswa_claim_received(
         ]);
 
         if ($updateReport->rowCount() !== 1) {
-            throw new RuntimeException(
+            throw new UserVisibleException(
                 'Status barang berubah. Konfirmasi dibatalkan.'
             );
         }

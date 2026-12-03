@@ -66,6 +66,9 @@ RUN sed -ri \
 RUN printf 'variables_order=EGPCS\n' \
     > /usr/local/etc/php/conf.d/zz-env.ini
 
+# Produksi: matikan display_errors, hanya ke log server
+COPY docker/php/zz-titiktemu.ini /usr/local/etc/php/conf.d/zz-titiktemu.ini
+
 # Mengenali HTTPS dari reverse proxy Render
 RUN printf '\nSetEnvIf X-Forwarded-Proto "^https$" HTTPS=on\n' \
     >> /etc/apache2/apache2.conf

@@ -2,6 +2,64 @@
 
 declare(strict_types=1);
 
+/**
+ * Kesalahan yang pesannya memang ditujukan untuk pengguna.
+ * Hanya pesan dari kelas ini (atau turunannya) yang boleh ditampilkan.
+ */
+class UserVisibleException extends RuntimeException
+{
+}
+
+/**
+ * Membuat kode korelasi singkat untuk dicocokkan dengan error_log.
+ * Pesan ke pengguna memuat kode ini, detail teknis tetap di log server.
+ */
+function error_reference(): string
+{
+    return bin2hex(random_bytes(4));
+}
+
+/**
+ * Menutup input yang dijamin ditolak constraint database (NUL byte dsb.)
+ * sebelum menyentuh PostgreSQL, agar pengguna menerima pesan yang jelas.
+ */
+function assert_clean_text(string $value, string $label): string
+{
+    if (str_contains($value, "\0")) {
+        throw new UserVisibleException(
+            $label . ' memuat karakter yang tidak diizinkan.'
+        );
+    }
+
+    return $value;
+}
+
+/** Menulis detail kesalahan ke log dan mengembalikan kode korelasinya. */
+function log_internal_error(string $context, Throwable $error): string
+{
+    $reference = error_reference();
+
+    error_log(
+        sprintf(
+            '[TitikTemu] %s [ref:%s] %s: %s',
+            $context,
+            $reference,
+            get_class($error),
+            $error->getMessage()
+        )
+    );
+
+    return $reference;
+}
+
+/** Mengubah Kesalahan database menjadi pesan generik yang aman ditampilkan. */
+function safe_error_message(string $action, string $reference): string
+{
+    return $action . ' belum dapat diproses. Hubungi petugas bila berulang (kode: '
+        . $reference
+        . ').';
+}
+
 //Menghitung panjang teks dengan memperhatikan karakter UTF-8
 function text_length(string $value): int
 {
@@ -196,17 +254,15 @@ function parse_datetime_local(string $value): string
         )
         || $date->format('Y-m-d\TH:i') !== $value
     ) {
-        throw new RuntimeException(
+        throw new UserVisibleException(
             'Tanggal dan waktu kejadian wajib diisi dengan benar.'
         );
     }
 
-    // Waktu kejadian tidak boleh lebih dari 5 menit ke depan.
-    if (
-        $date > new DateTimeImmutable('+5 minutes', $timezone)
-    ) {
-        throw new RuntimeException(
-            'Tanggal dan waktu kejadian tidak boleh jauh di masa depan.'
+    // Waktu kejadian tidak boleh melewati waktu sekarang.
+    if ($date > new DateTimeImmutable('now', $timezone)) {
+        throw new UserVisibleException(
+            'Tanggal dan waktu kejadian tidak boleh melewati waktu sekarang.'
         );
     }
 
