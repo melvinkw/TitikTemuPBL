@@ -101,36 +101,29 @@ require_once APP_ROOT . '/App/views/components/mahasiswa/navbar.php';
             <?= h($barang['judul']) ?>
         </h1>
 
-        <p class="mt-6 text-sm">
-            Lokasi: <?= h($barang['lokasi_kejadian']) ?>
-        </p>
+        <dl class="mt-6 space-y-3 text-sm">
+            <div>
+                <dt class="text-xs text-gray-500">Lokasi kejadian</dt>
+                <dd><?= h($barang['lokasi_kejadian']) ?></dd>
+            </div>
+            <?php if (!empty($barang['detail_lokasi'])): ?>
+                <div>
+                    <dt class="text-xs text-gray-500">Detail lokasi</dt>
+                    <dd><?= h($barang['detail_lokasi']) ?></dd>
+                </div>
+            <?php endif; ?>
+            <div>
+                <dt class="text-xs text-gray-500">Waktu kejadian</dt>
+                <dd><?= h(format_date_time((string) $barang['tanggal_waktu_kejadian'])) ?></dd>
+            </div>
+            <div>
+                <dt class="text-xs text-gray-500">Pelapor</dt>
+                <dd><?= h($barang['nama_pelapor']) ?></dd>
+            </div>
+        </dl>
 
-        <?php if (!empty($barang['detail_lokasi'])): ?>
-            <p class="mt-2 text-sm">
-                Detail lokasi: <?= h($barang['detail_lokasi']) ?>
-            </p>
-        <?php endif; ?>
-
-        <p class="mt-3 text-sm">
-            Waktu kejadian:
-            <?= h(format_date_time($barang['tanggal_waktu_kejadian'])) ?>
-        </p>
-
-        <p class="mt-3 text-sm">
-            Pelapor: <?= h($barang['nama_pelapor']) ?>
-        </p>
-
-        <h2 class="mt-6 font-display text-xl font-bold">
-            Deskripsi Barang
-        </h2>
-
-        <p class="mt-2 whitespace-pre-line text-sm leading-6">
-            <?= h($barang['deskripsi']) ?>
-        </p>
-
-        
-<h2 class="mt-6 font-display text-2xl font-bold">
-    Foto Barang
+<h2 class="mt-6 font-display text-xl font-bold">
+    Foto barang
 </h2>
 
 <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -162,6 +155,9 @@ require_once APP_ROOT . '/App/views/components/mahasiswa/navbar.php';
 
 </div>
 
+        <h2 class="mt-6 font-display text-xl font-bold">Deskripsi barang</h2>
+        <p class="mt-2 whitespace-pre-line text-sm leading-6"><?= h($barang['deskripsi']) ?></p>
+
     </div>
 
     <!-- Informasi status -->
@@ -188,9 +184,7 @@ require_once APP_ROOT . '/App/views/components/mahasiswa/navbar.php';
                     Catatan Verifikasi
                 </h3>
 
-                <p class="mt-2 whitespace-pre-line text-sm">
-                    <?= h($barang['catatan_verifikasi']) ?>
-                </p>
+                <p class="mt-2 whitespace-pre-line text-sm"><?= h($barang['catatan_verifikasi']) ?></p>
 
             </div>
 
@@ -234,7 +228,7 @@ require_once APP_ROOT . '/App/views/components/mahasiswa/navbar.php';
             <?php if ($riwayatStatus === []): ?>
 
                 <tr>
-                    <td colspan="4" class="px-6 py-8 text-center text-gray-500">
+                    <td colspan="4" class="px-6 py-8 text-left text-gray-500 md:text-center">
                         Belum ada riwayat perubahan status.
                     </td>
                 </tr>

@@ -102,7 +102,7 @@ require_once APP_ROOT . '/App/views/components/mahasiswa/navbar.php';
     <!-- Barang temuan terbaru -->
 
     <!-- Barang temuan terbaru -->
-    <div class="mt-12 flex items-end justify-between">
+    <div class="mt-12 flex items-end justify-between gap-4">
         <div>
             <h2 class="font-display text-xl font-semibold">
                 Barang Temuan Terbaru
@@ -114,7 +114,7 @@ require_once APP_ROOT . '/App/views/components/mahasiswa/navbar.php';
 
         <a
             href="<?= h(base_url('mahasiswa/daftar-barang.php?jenis=temuan')) ?>"
-            class="text-xs font-semibold hover:text-tt-orange">
+            class="shrink-0 whitespace-nowrap text-xs font-semibold hover:text-tt-orange">
             Lihat Semua &gt;&gt;
         </a>
     </div>
@@ -220,7 +220,7 @@ if (
     <!-- Barang kehilangan terbaru -->
 
     <!-- Barang kehilangan terbaru -->
-    <div class="mt-12 flex items-end justify-between">
+    <div class="mt-12 flex items-end justify-between gap-4">
         <div>
             <h2 class="font-display text-xl font-semibold">
                 Barang Kehilangan Terbaru
@@ -232,7 +232,7 @@ if (
 
         <a
             href="<?= h(base_url('mahasiswa/daftar-barang.php?jenis=hilang')) ?>"
-            class="text-xs font-semibold hover:text-tt-orange">
+            class="shrink-0 whitespace-nowrap text-xs font-semibold hover:text-tt-orange">
             Lihat Semua &gt;&gt;
         </a>
     </div>

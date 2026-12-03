@@ -103,9 +103,7 @@ require_once APP_ROOT . '/App/views/components/mahasiswa/navbar.php';
                     <p class="font-semibold">
                         Rating: <?= h($klaim['rating_feedback'] ?? '-') ?>/5
                     </p>
-                    <p class="mt-2 whitespace-pre-line text-gray-600">
-                        <?= h($klaim['komentar_feedback'] ?: 'Tanpa komentar.') ?>
-                    </p>
+                    <p class="mt-2 whitespace-pre-line text-gray-600"><?= h($klaim['komentar_feedback'] ?: 'Tanpa komentar.') ?></p>
                 </div>
             <?php elseif (!$siapDiambil): ?>
                 <h2 class="font-display text-2xl font-bold">Belum siap dikonfirmasi</h2>
