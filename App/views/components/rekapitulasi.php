@@ -11,34 +11,19 @@
  *   $labelRuangKerja = 'RUANG KERJA PETUGAS';   // opsional
  *   require APP_ROOT . '/App/views/components/rekapitulasi.php';
  *
- * Data di bawah masih data contoh. Nanti halaman cukup mengisi $statistik,
- * $perJenisStatus, $perKategori, dan $perLokasi dari database sebelum require,
- * maka data contoh ini tidak dipakai.
+ * Halaman wajib mengisi $statistik, $perJenisStatus, $perKategori, dan
+ * $perLokasi dari database sebelum require. Tidak ada angka contoh di sini:
+ * kalau data gagal dimuat, halaman menandai $rekapGagal = true dan komponen
+ * hanya menampilkan pesan, bukan angka palsu.
  */
 $judulHalaman = 'Rekapitulasi Barang';
 $deskripsiHalaman = 'Lihat jumlah laporan pada rentang tanggal tertentu berdasarkan jenis, status, kategori, dan lokasi kejadian.';
 
-$statistik = $statistik ?? [
-    ['angka' => 128, 'label' => 'Total Laporan Pada Bulan Terpilih'],
-    ['angka' => 128, 'label' => 'Laporan Berstatus Selesai'],
-    ['angka' => 128, 'label' => 'Kategori Dengan Laporan'],
-    ['angka' => 128, 'label' => 'Lokasi Kejadian Unik'],
-];
-
-$perJenisStatus = $perJenisStatus ?? [
-    ['jenis' => 'Kehilangan', 'status' => 'Aktif',                'jumlah' => 1],
-    ['jenis' => 'Kehilangan', 'status' => 'Ditutup',              'jumlah' => 1],
-    ['jenis' => 'Temuan',     'status' => 'Menunggu Pemeriksaan', 'jumlah' => 1],
-    ['jenis' => 'Temuan',     'status' => 'Barang Tersedia',      'jumlah' => 1],
-];
-
-$perKategori = $perKategori ?? [
-    ['nama' => 'Elektronik', 'total' => 3, 'selesai' => 2],
-];
-
-$perLokasi = $perLokasi ?? [
-    ['nama' => 'LPR 8', 'total' => 3, 'selesai' => 2],
-];
+$statistik = $statistik ?? [];
+$perJenisStatus = $perJenisStatus ?? [];
+$perKategori = $perKategori ?? [];
+$perLokasi = $perLokasi ?? [];
+$rekapGagal = $rekapGagal ?? false;
 
 // Halaman mengisi $tanggalMulaiInput & $tanggalAkhirInput (Y-m-d) dan $rekapError.
 $tanggalMulaiInput = $tanggalMulaiInput ?? date('Y-m-01');
@@ -89,8 +74,23 @@ $tabelRingkasan = [
         </div>
     <?php endif; ?>
 
-    <?php require APP_ROOT . '/App/views/components/kartu-statistik.php'; ?>
+    <?php if ($rekapGagal): ?>
+        <div class="tt-card p-10 text-center">
+            <h2 class="font-display text-lg font-semibold">Data rekapitulasi tidak tersedia</h2>
+            <p class="mt-2 text-sm text-gray-600">
+                Angka tidak ditampilkan karena data gagal dimuat dari database.
+            </p>
+            <a href="<?= h($_SERVER['REQUEST_URI'] ?? base_url('')) ?>"
+               class="mt-4 inline-block text-sm font-semibold text-tt-orange">
+                Muat Ulang
+            </a>
+        </div>
+    <?php else: ?>
+        <?php require APP_ROOT . '/App/views/components/kartu-statistik.php'; ?>
+    <?php endif; ?>
 </div>
+
+<?php if (!$rekapGagal): ?>
 
 <!-- Jumlah berdasarkan jenis dan status -->
 <section class="mt-2.5 flex flex-col gap-2.5">
@@ -106,13 +106,21 @@ $tabelRingkasan = [
                 </tr>
             </thead>
             <tbody>
-                <?php foreach ($perJenisStatus as $baris): ?>
+                <?php if ($perJenisStatus === []): ?>
                     <tr>
-                        <td><?= h($baris['jenis']) ?></td>
-                        <td><?= h($baris['status']) ?></td>
-                        <td><?= h($baris['jumlah']) ?></td>
+                        <td colspan="3" class="py-6 text-center text-sm text-gray-600">
+                            Belum ada laporan pada rentang tanggal ini.
+                        </td>
                     </tr>
-                <?php endforeach; ?>
+                <?php else: ?>
+                    <?php foreach ($perJenisStatus as $baris): ?>
+                        <tr>
+                            <td><?= h($baris['jenis']) ?></td>
+                            <td><?= h($baris['status']) ?></td>
+                            <td><?= h($baris['jumlah']) ?></td>
+                        </tr>
+                    <?php endforeach; ?>
+                <?php endif; ?>
             </tbody>
         </table>
     </div>
@@ -133,15 +141,25 @@ $tabelRingkasan = [
                     </tr>
                 </thead>
                 <tbody>
-                    <?php foreach ($daftarBaris as $baris): ?>
+                    <?php if ($daftarBaris === []): ?>
                         <tr>
-                            <td><?= h($baris['nama']) ?></td>
-                            <td><?= h($baris['total']) ?></td>
-                            <td><?= h($baris['selesai']) ?></td>
+                            <td colspan="3" class="py-6 text-center text-sm text-gray-600">
+                                Belum ada laporan pada rentang tanggal ini.
+                            </td>
                         </tr>
-                    <?php endforeach; ?>
+                    <?php else: ?>
+                        <?php foreach ($daftarBaris as $baris): ?>
+                            <tr>
+                                <td><?= h($baris['nama']) ?></td>
+                                <td><?= h($baris['total']) ?></td>
+                                <td><?= h($baris['selesai']) ?></td>
+                            </tr>
+                        <?php endforeach; ?>
+                    <?php endif; ?>
                 </tbody>
             </table>
         </div>
     </section>
 <?php endforeach; ?>
+
+<?php endif; ?>

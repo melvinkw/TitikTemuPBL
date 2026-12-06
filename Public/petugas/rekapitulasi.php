@@ -29,6 +29,7 @@ $tanggalMulaiInput = $_GET['tanggal_mulai'] ?? $defaultMulai;
 $tanggalAkhirInput = $_GET['tanggal_akhir'] ?? $defaultAkhir;
 
 $rekapError = null;
+$rekapGagal = false;
 
 /** Membaca tanggal Y-m-d dari URL; null bila tidak valid. */
 $bacaTanggal = static function (mixed $nilai) use ($timezone): ?DateTimeImmutable {
@@ -116,6 +117,7 @@ try {
     );
 
     $rekapError = 'Data rekapitulasi gagal dimuat. Silakan coba kembali.';
+    $rekapGagal = true;
 }
 
 require_once APP_ROOT . '/App/views/components/header.php';

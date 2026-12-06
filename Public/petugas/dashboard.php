@@ -80,6 +80,13 @@ $recentStudents = $dashboardData['recent_students'];
                     mahasiswa dalam satu tempat.
                 </p>
 
+                <div class="mt-4 flex flex-wrap gap-2">
+                    <a href="<?= h(base_url('petugas/laporan/Laporan-Masuk.php?modal=hilang')) ?>"
+                       class="rounded-lg bg-tt-navy px-3 py-3 text-xs font-semibold text-white hover:bg-tt-orange hover:text-tt-navy">
+                        + Tambah Laporan
+                    </a>
+                </div>
+
             </div>
 
             <?php if ($dashboardError !== null): ?>

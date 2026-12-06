@@ -29,6 +29,8 @@ $adaFilter = $filterJudul !== ''
     || $filterKategori > 0;
 
 $kategoriList = [];
+$lokasiAktif = [];
+$posAktif = [];
 $reports = [];
 $totalMenunggu = 0;
 $reportError = null;
@@ -37,6 +39,8 @@ try {
     $pdo = db();
 
     $kategoriList = get_kategori_aktif();
+    $lokasiAktif = get_lokasi_aktif();
+    $posAktif = get_pos_aktif();
     $totalMenunggu = count_petugas_pending_reports($pdo);
 
     $reports = get_petugas_pending_reports($pdo, [
@@ -113,6 +117,13 @@ require_once APP_ROOT . '/App/views/components/petugas/navbar.php';
     <p class="mt-2 text-xs">
         Laporan yang masuk akan ditampilkan di halaman ini. Petugas dapat melakukan filter pencarian untuk menemukan laporan tertentu.
     </p>
+
+    <div class="mt-4">
+        <a href="<?= h(base_url('petugas/laporan/Laporan-Masuk.php?modal=hilang')) ?>"
+           class="inline-block rounded-lg bg-tt-navy px-3 py-3 text-xs font-semibold text-white hover:bg-tt-orange hover:text-tt-navy">
+            + Tambah Laporan
+        </a>
+    </div>
 
     <!-- Total laporan -->
     <div class="mt-5 flex flex-wrap items-center gap-2">
@@ -349,4 +360,22 @@ require_once APP_ROOT . '/App/views/components/petugas/navbar.php';
 
 </main>
 
-<?php require_once APP_ROOT . '/App/views/components/footer.php'; ?>
+<?php
+// Modal laporan dibuka lewat ?modal=hilang/?modal=temuan, sama seperti dashboard
+// mahasiswa. Bedanya laporan petugas langsung terbit tanpa antrean verifikasi.
+if ($reportError === null && (isset($_GET['modal']) || isset($_GET['laporan']))) {
+    $jenisDariUrl = $_GET['modal'] ?? $_GET['jenis'] ?? null;
+
+    $jenisLaporan = in_array($jenisDariUrl, ['hilang', 'temuan'], true)
+        ? $jenisDariUrl
+        : 'hilang';
+
+    $kategoriAktif = $kategoriList;
+    $linkTutup = base_url('petugas/laporan/Laporan-Masuk.php');
+    $formAction = base_url('petugas/laporan/simpan.php');
+    $teksInfo = 'Laporan yang dibuat petugas langsung terbit di daftar barang tanpa menunggu verifikasi.';
+
+    require APP_ROOT . '/App/views/components/mahasiswa/modal/modal-laporan.php';
+}
+
+require_once APP_ROOT . '/App/views/components/footer.php'; ?>

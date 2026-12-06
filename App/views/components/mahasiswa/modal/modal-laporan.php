@@ -7,16 +7,24 @@
  * Cara pakai di halaman:
  *   $jenisLaporan = 'hilang';   // pilihan: hilang atau temuan
  *   $linkTutup    = base_url('mahasiswa/dashboard.php');   // tujuan tombol Batal
+ *   $formAction   = base_url('mahasiswa/laporan/simpan.php'); // opsional
+ *   $judulModal   = '...';      // opsional, judul & teks info
+ *   $teksInfo     = '...';
  *   require_once APP_ROOT . '/App/views/components/mahasiswa/modal/modal-laporan.php';
  *
  * Kalau jenisnya "temuan", ada tambahan kolom "Titik penyerahan barang temuan".
- * Tombol belum berfungsi (belum ada proses ke database).
  *
  * Dropdown: <select> bawaan browser disembunyikan panahnya (appearance-none),
  * lalu diganti ikon chevron dari Figma (icon-chevron-down.svg).
  */
 $jenisLaporan = $jenisLaporan ?? 'hilang';
 $linkTutup    = $linkTutup ?? '#';
+
+// Halaman boleh menimpa tujuan form dan teksnya. Dipakai halaman petugas:
+// laporan yang dibuat satpam langsung terbit, tanpa antrean verifikasi.
+$formAction   = $formAction ?? base_url('mahasiswa/laporan/simpan.php');
+$judulModal   = $judulModal ?? 'Laporan Kehilangan / Penemuan Barang';
+$teksInfo     = $teksInfo ?? 'Isi data barang selengkap mungkin. Laporan akan diperiksa petugas sebelum ditampilkan di daftar barang.';
 
 // Kalau laporan sebelumnya ditolak server (lihat Public/mahasiswa/laporan/simpan.php),
 // isian lama dan pesan errornya disimpan di session supaya modal terbuka lagi
@@ -44,15 +52,15 @@ if (in_array($lama('jenis'), ['hilang', 'temuan'], true)) {
     <!-- Kotak modal -->
     <form
         id="form-laporan"
-        action="<?= h(base_url('mahasiswa/laporan/simpan.php')) ?>"
+        action="<?= h($formAction) ?>"
         method="POST"
         enctype="multipart/form-data"
         class="w-full max-w-[806px] min-w-0 rounded-2xl bg-white p-4 sm:p-[18px]">
         <?= csrf_field() ?>
         <!-- Judul -->
         <div>
-            <h2 id="judul-modal-laporan" class="font-display text-xl font-semibold">Laporan Kehilangan / Penemuan Barang</h2>
-            <p class="mt-3 text-xs">Isi data barang selengkap mungkin. Laporan akan diperiksa petugas sebelum ditampilkan di daftar barang.</p>
+            <h2 id="judul-modal-laporan" class="font-display text-xl font-semibold"><?= h($judulModal) ?></h2>
+            <p class="mt-3 text-xs"><?= h($teksInfo) ?></p>
         </div>
 
         <?php if ($errorLaporan !== ''): ?>

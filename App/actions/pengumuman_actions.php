@@ -143,22 +143,27 @@ function normalize_report_uploads(?array $fileBag): array
 }
 
 /**
- * Memproses satu laporan mahasiswa.
+ * Memproses satu laporan kehilangan/penemuan.
  *
  * Urutan proses:
  * 1. Validasi input dan file.
  * 2. Mulai transaksi PostgreSQL.
  * 3. Pastikan kategori/pos masih aktif.
- * 4. Simpan pengumuman dengan status menunggu.
+ * 4. Simpan pengumuman (status 'menunggu', atau langsung terbit bila
+ *    $langsungTerbit true: 'aktif' untuk hilang, 'tersedia' untuk temuan).
  * 5. Unggah foto ke bucket private laporan-pending.
  * 6. Simpan metadata foto dan riwayat status.
  * 7. Commit transaksi.
+ *
+ * $langsungTerbit dipakai halaman petugas: laporan yang diunggah satpam
+ * sendiri tidak perlu antre verifikasi, jadi langsung tampil di daftar barang
+ * dengan verifikator = pembuat laporan.
  *
  * Jika proses database gagal setelah file terunggah, objek Storage dihapus kembali.
  *
  * @return int ID laporan yang berhasil dibuat.
  */
-function submit_pengumuman_report(int $idPengguna, array $post, array $files): int
+function submit_pengumuman_report(int $idPengguna, array $post, array $files, bool $langsungTerbit = false): int
 {
     if ($idPengguna < 1) {
         throw new UserVisibleException('Sesi pengguna tidak valid. Silakan login kembali.');
@@ -211,6 +216,15 @@ function submit_pengumuman_report(int $idPengguna, array $post, array $files): i
         throw new UserVisibleException('Foto wajib diunggah untuk laporan barang temuan.');
     }
 
+    // Laporan petugas langsung terbit; laporan mahasiswa menunggu verifikasi.
+    if ($langsungTerbit) {
+        $statusAwal = $jenis === 'temuan' ? 'tersedia' : 'aktif';
+        $catatanAwal = 'Laporan dibuat oleh petugas dan langsung diterbitkan.';
+    } else {
+        $statusAwal = 'menunggu';
+        $catatanAwal = 'Laporan dibuat dan menunggu verifikasi petugas.';
+    }
+
     $pdo = db();
     $uploadedPaths = [];
     $bucketName = null;
@@ -245,6 +259,10 @@ function submit_pengumuman_report(int $idPengguna, array $post, array $files): i
             'email_kontak' => $emailKontak,
             'lokasi_kejadian' => $lokasiKejadian,
             'tanggal_waktu_kejadian' => $tanggalWaktu,
+            'status' => $statusAwal,
+            'id_verifikator' => $langsungTerbit ? $idPengguna : null,
+            'tanggal_verifikasi' => $langsungTerbit ? date('Y-m-d H:i:sP') : null,
+            'catatan_verifikasi' => $langsungTerbit ? 'Diterbitkan langsung oleh petugas.' : null,
         ]);
 
         if ($photoFiles !== []) {
@@ -281,7 +299,7 @@ function submit_pengumuman_report(int $idPengguna, array $post, array $files): i
             }
         }
 
-        insert_riwayat_awal_pengumuman($pdo, $idPengumuman, $idPengguna);
+        insert_riwayat_awal_pengumuman($pdo, $idPengumuman, $idPengguna, $statusAwal, $catatanAwal);
         $pdo->commit();
 
         return $idPengumuman;

@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 /**
  * Menambahkan satu laporan kehilangan/penemuan ke tabel pengumuman.
- * Status awal selalu 'menunggu' karena laporan harus diverifikasi petugas.
+ *
+ * Status awal default 'menunggu' karena laporan mahasiswa harus diverifikasi
+ * petugas. Laporan yang dibuat petugas sendiri boleh langsung terbit dengan
+ * mengisi 'status' => 'aktif'/'tersedia' beserta data verifikatornya.
  *
  * @return int ID pengumuman yang baru dibuat.
  */
@@ -23,7 +26,10 @@ function insert_pengumuman_record(PDO $pdo, array $data): int
             lokasi_kejadian,
             tanggal_waktu_kejadian,
             detail_lokasi,
-            status
+            status,
+            id_verifikator,
+            tanggal_verifikasi,
+            catatan_verifikasi
         ) VALUES (
             :id_pengguna,
             :id_kategori,
@@ -36,7 +42,10 @@ function insert_pengumuman_record(PDO $pdo, array $data): int
             :lokasi_kejadian,
             :tanggal_waktu_kejadian,
             NULL,
-            'menunggu'
+            :status,
+            :id_verifikator,
+            :tanggal_verifikasi,
+            :catatan_verifikasi
         )
         RETURNING id_pengumuman
         SQL;
@@ -53,6 +62,10 @@ function insert_pengumuman_record(PDO $pdo, array $data): int
         'email_kontak' => $data['email_kontak'],
         'lokasi_kejadian' => $data['lokasi_kejadian'],
         'tanggal_waktu_kejadian' => $data['tanggal_waktu_kejadian'],
+        'status' => $data['status'] ?? 'menunggu',
+        'id_verifikator' => $data['id_verifikator'] ?? null,
+        'tanggal_verifikasi' => $data['tanggal_verifikasi'] ?? null,
+        'catatan_verifikasi' => $data['catatan_verifikasi'] ?? null,
     ]);
 
     $idPengumuman = $statement->fetchColumn();
@@ -111,7 +124,9 @@ function insert_foto_pengumuman_record(
 function insert_riwayat_awal_pengumuman(
     PDO $pdo,
     int $idPengumuman,
-    int $idPengguna
+    int $idPengguna,
+    string $statusBaru,
+    string $catatan
 ): void {
     $sql = <<<'SQL'
         INSERT INTO riwayat_status_pengumuman (
@@ -123,15 +138,17 @@ function insert_riwayat_awal_pengumuman(
         ) VALUES (
             :id_pengumuman,
             NULL,
-            'menunggu',
+            :status_baru,
             :id_pengubah,
-            'Laporan dibuat dan menunggu verifikasi petugas.'
+            :catatan
         )
         SQL;
 
     $statement = $pdo->prepare($sql);
     $statement->execute([
         'id_pengumuman' => $idPengumuman,
+        'status_baru' => $statusBaru,
         'id_pengubah' => $idPengguna,
+        'catatan' => $catatan,
     ]);
 }
