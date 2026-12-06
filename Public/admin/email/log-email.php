@@ -120,9 +120,13 @@ require_once APP_ROOT . '/App/views/components/admin/navbar.php';
                     Kirim ulang hanya mengubah status email, bukan keputusan kecocokan.
                 </p>
             </div>
-            <a href="<?= h(base_url('admin/kecocokan/kecocokan.php')) ?>" class="px-2.75 py-3 text-sm font-semibold whitespace-nowrap hover:text-tt-orange">
-                Kembali ke Kecocokan &gt;&gt;
-            </a>
+            <!-- Nomor halaman diisi pagination.js -->
+            <div class="flex flex-wrap items-center gap-4">
+                <div data-pagination-for="tabel-log-email"></div>
+                <a href="<?= h(base_url('admin/kecocokan/kecocokan.php')) ?>" class="px-2.75 py-3 text-sm font-semibold whitespace-nowrap hover:text-tt-orange">
+                    Kembali ke Kecocokan &gt;&gt;
+                </a>
+            </div>
         </div>
 
         <?php

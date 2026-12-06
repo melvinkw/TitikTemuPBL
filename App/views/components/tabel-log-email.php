@@ -11,6 +11,10 @@
  *   $bolehKirimUlang   = true;                        // opsional, bawaan false
  *   $halamanKirimUlang = 'admin/email/log-email.php'; // wajib kalau bolehKirimUlang
  *   require APP_ROOT . '/App/views/components/tabel-log-email.php';
+ *
+ * Baris tabel dibagi per halaman oleh pagination.js (id tbody: tabel-log-email).
+ * Taruh <div data-pagination-for="tabel-log-email"></div> di samping judul kalau
+ * nomor halaman mau tampil di atas; kalau tidak, muncul di bawah tabel.
  */
 $daftarNotifikasi = $daftarNotifikasi ?? [];
 $bolehKirimUlang = $bolehKirimUlang ?? false;
@@ -37,7 +41,7 @@ $labelStatusKirim = [
                 <?php endif; ?>
             </tr>
         </thead>
-        <tbody>
+        <tbody id="tabel-log-email" data-paginate>
             <?php if ($daftarNotifikasi === []): ?>
                 <tr>
                     <td colspan="<?= $bolehKirimUlang ? 7 : 6 ?>" class="text-center">

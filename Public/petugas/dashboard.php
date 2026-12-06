@@ -263,13 +263,6 @@ $recentStudents = $dashboardData['recent_students'];
                         </p>
 
                     </div>
-
-                    <a href="<?= h(base_url('admin/pengguna/')) ?>" class="rounded-lg px-3 py-2 text-sm font-semibold transition hover:bg-white/60">
-
-                        Lihat Semua &gt;&gt;
-
-                    </a>
-
                 </div>
 
                 <div class="overflow-hidden rounded-2xl border border-tt-outline bg-white">

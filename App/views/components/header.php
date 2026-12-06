@@ -25,6 +25,9 @@ $pageTitle = $pageTitle ?? 'TitikTemu';
 
     <!-- CSS hasil build Tailwind (npm run dev / npm run build) -->
     <link rel="stylesheet" href="<?= base_url('assets/css/app.css') ?>">
+
+    <!-- Pagination tabel/kartu yang ditandai data-paginate (lihat file JS-nya) -->
+    <script src="<?= h(base_url('assets/js/pagination.js')) ?>" defer></script>
 </head>
 
 <body class="bg-tt-primary font-body text-tt-navy antialiased">

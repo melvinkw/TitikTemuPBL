@@ -178,7 +178,11 @@ require_once APP_ROOT . '/App/views/components/admin/navbar.php';
 
     <!-- Daftar lokasi -->
     <section class="mt-2.5 flex flex-col gap-2.5">
-        <h2 class="p-4 font-display text-xl font-semibold">Lokasi (untuk titik penyerahan)</h2>
+        <div class="flex flex-wrap items-end justify-between gap-4">
+            <h2 class="p-4 font-display text-xl font-semibold">Lokasi (untuk titik penyerahan)</h2>
+            <!-- Nomor halaman diisi pagination.js -->
+            <div data-pagination-for="tabel-lokasi"></div>
+        </div>
 
         <div class="tt-table-wrap">
             <table class="tt-table min-w-200">
@@ -190,7 +194,7 @@ require_once APP_ROOT . '/App/views/components/admin/navbar.php';
                         <th class="w-1/4">Aksi</th>
                     </tr>
                 </thead>
-                <tbody>
+                <tbody id="tabel-lokasi" data-paginate>
                     <?php if ($daftarLokasi === []): ?>
                         <tr>
                             <td colspan="4" class="text-center">Belum ada lokasi.</td>

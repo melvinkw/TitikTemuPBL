@@ -246,7 +246,11 @@ require_once APP_ROOT . '/App/views/components/admin/navbar.php';
 
     <!-- Daftar akun -->
     <section class="mt-2.5 flex flex-col gap-2.5">
-        <h2 class="p-4 font-display text-xl font-semibold">Daftar Akun Staff</h2>
+        <div class="flex flex-wrap items-end justify-between gap-4">
+            <h2 class="p-4 font-display text-xl font-semibold">Daftar Akun Staff</h2>
+            <!-- Nomor halaman diisi pagination.js -->
+            <div data-pagination-for="tabel-akun-staff"></div>
+        </div>
 
         <?php if ($muatError !== null): ?>
             <div role="alert" class="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
@@ -266,7 +270,7 @@ require_once APP_ROOT . '/App/views/components/admin/navbar.php';
                         <th class="w-1/6">Aksi</th>
                     </tr>
                 </thead>
-                <tbody>
+                <tbody id="tabel-akun-staff" data-paginate>
                     <?php if ($muatError === null && $daftarAkun === []): ?>
                         <tr>
                             <td colspan="6" class="text-center">Belum ada akun staff.</td>

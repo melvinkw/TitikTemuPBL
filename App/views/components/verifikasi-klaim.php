@@ -139,7 +139,8 @@ $statusLabel = static function (string $status): string {
                         </p>
                     </div>
 
-                    <div class="divide-y divide-slate-100">
+                    <!-- Daftar klaim dibagi per halaman oleh pagination.js -->
+                    <div id="daftar-klaim-menunggu" class="divide-y divide-slate-100" data-paginate>
 
                         <?php if ($claims === []): ?>
 
@@ -151,16 +152,18 @@ $statusLabel = static function (string $status): string {
 
                             <?php foreach ($claims as $item): ?>
 
+                                <?php
+                                $klaimDibuka = $claim !== null
+                                    && (int) $claim['id_klaim'] === (int) $item['id_klaim'];
+                                ?>
+
                                 <a
+                                    <?= $klaimDibuka ? 'data-paginate-active' : '' ?>
                                     href="<?= h(base_url(
                                         $klaimHalamanUrl . '?id='
                                         . (int) $item['id_klaim']
                                     )) ?>"
-                                    class="block p-5 transition hover:bg-slate-50
-                                    <?= $claim !== null
-                                        && (int) $claim['id_klaim'] === (int) $item['id_klaim']
-                                        ? 'bg-indigo-50'
-                                        : '' ?>"
+                                    class="block p-5 transition hover:bg-slate-50 <?= $klaimDibuka ? 'bg-indigo-50' : '' ?>"
                                 >
                                     <div class="flex items-start justify-between gap-3">
 
@@ -193,6 +196,9 @@ $statusLabel = static function (string $status): string {
                         <?php endif; ?>
 
                     </div>
+
+                    <!-- Nomor halaman (kosong & tersembunyi kalau klaim hanya satu halaman) -->
+                    <div data-pagination-for="daftar-klaim-menunggu" class="flex justify-center border-t border-tt-outline p-3 empty:hidden"></div>
                 </div>
             </section>
 
