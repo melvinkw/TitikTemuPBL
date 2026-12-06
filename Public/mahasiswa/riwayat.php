@@ -29,118 +29,163 @@ $statusLabel = static function (string $status): string {
     };
 };
 
+$riwayatPayload = [
+    'temuan' => [],
+    'hilang' => [],
+    'klaim' => [],
+];
+
+foreach (['temuan', 'hilang'] as $jenis) {
+    foreach (($riwayat[$jenis] ?? []) as $laporan) {
+        $riwayatPayload[$jenis][] = [
+            'judul' => (string) ($laporan['judul'] ?? ''),
+            'kategori' => (string) ($laporan['nama_kategori'] ?? ''),
+            'lokasi' => (string) ($laporan['lokasi_kejadian'] ?? ''),
+            'tanggal' => format_date_time((string) ($laporan['tanggal_waktu_kejadian'] ?? '')),
+            'status' => $statusLabel((string) ($laporan['status'] ?? '')),
+            'detail_url' => base_url('mahasiswa/laporan/detail.php?id=' . (int) ($laporan['id_pengumuman'] ?? 0)),
+        ];
+    }
+}
+
+foreach (($riwayat['klaim'] ?? []) as $klaim) {
+    $statusVerifikasi = (string) ($klaim['status_verifikasi'] ?? '');
+    $catatanRaw = trim((string) ($klaim['catatan_verifikasi'] ?? ''));
+
+    $riwayatPayload['klaim'][] = [
+        'judul' => (string) ($klaim['judul'] ?? ''),
+        'lokasi' => (string) ($klaim['lokasi_kejadian'] ?? ''),
+        'tanggal_pengajuan' => format_date_time((string) ($klaim['tanggal_pengajuan'] ?? '')),
+        'status' => $statusLabel($statusVerifikasi),
+        'status_raw' => $statusVerifikasi,
+        'catatan' => $catatanRaw !== '' ? $catatanRaw : 'Belum ada catatan',
+        'nama_pos' => (string) ($klaim['nama_pos'] ?? 'pos penyerahan'),
+        'konfirmasi_url' => base_url('mahasiswa/klaim/konfirmasi.php?id=' . (int) ($klaim['id_klaim'] ?? 0)),
+        'tanggal_diterima' => !empty($klaim['tanggal_diterima'])
+            ? format_date_time((string) $klaim['tanggal_diterima'])
+            : '',
+        'rating' => $klaim['rating_feedback'] !== null && $klaim['rating_feedback'] !== ''
+            ? (string) $klaim['rating_feedback']
+            : '-',
+        'komentar' => (string) ($klaim['komentar_feedback'] ?? ''),
+    ];
+}
+
+$tabData = [
+    'temuan' => 'Laporan Temuan',
+    'hilang' => 'Laporan Kehilangan',
+    'klaim' => 'Riwayat Klaim',
+];
+
+$jsonFlags = JSON_UNESCAPED_UNICODE
+    | JSON_UNESCAPED_SLASHES
+    | JSON_HEX_TAG
+    | JSON_HEX_AMP
+    | JSON_HEX_APOS
+    | JSON_HEX_QUOT;
+
 require_once APP_ROOT . '/App/views/components/header.php';
 require_once APP_ROOT . '/App/views/components/mahasiswa/navbar.php';
 ?>
 
-<main class="w-full px-4 py-8 md:px-20">
+<main class="mx-auto flex w-full max-w-[1440px] flex-col gap-8 px-5 py-7 sm:px-8 lg:px-20 lg:py-9">
     <?php require APP_ROOT . '/App/views/components/alert.php'; ?>
 
-    <p class="text-xs font-semibold">LOST &amp; FOUND POLINEMA</p>
-    <h1 class="mt-2 font-display text-2xl font-bold">Riwayat Laporan Saya</h1>
-    <p class="mt-2 text-sm">Daftar laporan kehilangan, barang temuan, dan klaim yang pernah kamu ajukan.</p>
-
-
-    <?php foreach ([
-        'temuan' => ['title' => 'Laporan Temuan Barang', 'description' => 'Daftar barang temuan yang pernah kamu laporkan.'],
-        'hilang' => ['title' => 'Laporan Kehilangan Barang', 'description' => 'Daftar barang hilang yang pernah kamu laporkan.'],
-    ] as $jenis => $section): ?>
-        <h2 class="mt-12 font-display text-lg font-semibold"><?= h($section['title']) ?></h2>
-        <p class="mt-2 text-xs"><?= h($section['description']) ?></p>
-
-        <div class="mt-6 overflow-x-auto rounded-2xl border border-tt-outline bg-white">
-            <table class="w-full min-w-180 text-left text-sm">
-                <thead class="bg-tt-tablehead font-display text-base">
-                    <tr>
-                        <th class="px-6 py-5 font-semibold whitespace-nowrap">Nama Barang</th>
-                        <th class="px-6 py-5 font-semibold whitespace-nowrap">Kategori</th>
-                        <th class="px-6 py-5 font-semibold whitespace-nowrap">Lokasi</th>
-                        <th class="px-6 py-5 font-semibold whitespace-nowrap">Tanggal &amp; Waktu</th>
-                        <th class="px-6 py-5 font-semibold whitespace-nowrap">Status</th>
-                        <th class="px-6 py-5 font-semibold whitespace-nowrap">Aksi</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <?php if ($riwayat[$jenis] === []): ?>
-                        <tr><td colspan="6" class="px-6 py-6 text-left text-gray-500 md:text-center">Belum ada laporan.</td></tr>
-                    <?php else: ?>
-                        <?php foreach ($riwayat[$jenis] as $laporan): ?>
-                            <tr class="border-t border-tt-outline">
-                                <td class="px-6 py-4"><?= h($laporan['judul']) ?></td>
-                                <td class="px-6 py-4"><?= h($laporan['nama_kategori']) ?></td>
-                                <td class="px-6 py-4"><?= h($laporan['lokasi_kejadian']) ?></td>
-                                <td class="px-6 py-4"><?= h(format_date_time((string) $laporan['tanggal_waktu_kejadian'])) ?></td>
-                                <td class="px-6 py-4"><?= h($statusLabel((string) $laporan['status'])) ?></td>
-                                <td class="px-6 py-4">
-                                    <a href="<?= h(base_url('mahasiswa/laporan/detail.php?id=' . (int) $laporan['id_pengumuman'])) ?>"
-                                       class="font-semibold hover:text-tt-orange">Lihat Detail</a>
-                                </td>
-                            </tr>
-                        <?php endforeach; ?>
-                    <?php endif; ?>
-                </tbody>
-            </table>
+    <section class="space-y-5">
+        <div class="space-y-2 px-4">
+            <p class="text-sm font-semibold tracking-wide">
+                LOST &amp; FOUND POLINEMA
+            </p>
+            <h1 class="font-display text-[32px] font-extrabold leading-tight">
+                Riwayat Laporan Saya
+            </h1>
+            <p class="text-xs leading-relaxed text-tt-navy/80">
+                Daftar laporan kehilangan, barang temuan, dan klaim yang pernah kamu ajukan.
+            </p>
         </div>
-    <?php endforeach; ?>
 
-    <h2 class="mt-12 font-display text-lg font-semibold">Riwayat Klaim Barang</h2>
-    <p class="mt-2 text-xs">Daftar klaim barang yang pernah kamu ajukan.</p>
+        <!-- nav tab -->
+        <div class="flex flex-wrap gap-2 px-4">
+            <?php foreach ($tabData as $key => $label): ?>
+                <button
+                    type="button"
+                    data-tab="<?= h($key) ?>"
+                    class="riwayat-tab rounded-full border px-4 py-2.5 text-sm font-semibold transition <?= $key === 'temuan'
+                        ? 'border-tt-orange bg-tt-orange text-tt-navy'
+                        : 'border-tt-outline bg-white text-tt-navy hover:bg-white/70' ?>">
+                    <?= h($label) ?>
+                </button>
+            <?php endforeach; ?>
+        </div>
+    </section>
 
-    <div class="mt-6 overflow-x-auto rounded-2xl border border-tt-outline bg-white">
-        <table class="w-full min-w-180 text-left text-sm">
-            <thead class="bg-tt-tablehead font-display text-base">
-                <tr>
-                    <th class="px-6 py-5 font-semibold whitespace-nowrap">Nama Barang</th>
-                    <th class="px-6 py-5 font-semibold whitespace-nowrap">Tanggal Pengajuan</th>
-                    <th class="px-6 py-5 font-semibold whitespace-nowrap">Status</th>
-                    <th class="px-6 py-5 font-semibold whitespace-nowrap">Catatan Petugas</th>
-                    <th class="px-6 py-5 font-semibold whitespace-nowrap">Aksi</th>
-                </tr>
-            </thead>
-            <tbody>
-                <?php if ($riwayat['klaim'] === []): ?>
-                    <tr><td colspan="5" class="px-6 py-6 text-left text-gray-500 md:text-center">Belum ada klaim.</td></tr>
-                <?php else: ?>
-                    <?php foreach ($riwayat['klaim'] as $klaim): ?>
-                        <tr class="border-t border-tt-outline">
-                            <td class="px-6 py-4">
-                                <p class="font-semibold"><?= h($klaim['judul']) ?></p>
-                                <p class="text-xs"><?= h($klaim['lokasi_kejadian']) ?></p>
-                            </td>
-                            <td class="px-6 py-4"><?= h(format_date_time((string) $klaim['tanggal_pengajuan'])) ?></td>
-                            <td class="px-6 py-4"><?= h($statusLabel((string) $klaim['status_verifikasi'])) ?></td>
-                            <td class="px-6 py-4"><?= h($klaim['catatan_verifikasi'] ?: 'Belum ada catatan') ?></td>
-                            <td class="px-6 py-4">
-                                <?php if ($klaim['status_verifikasi'] === 'siap_diambil'): ?>
-                                    <p class="text-xs">
-                                        Ambil di <strong><?= h($klaim['nama_pos'] ?? 'pos penyerahan') ?></strong>
-                                    </p>
-                                    <a href="<?= h(base_url('mahasiswa/klaim/konfirmasi.php?id=' . (int) $klaim['id_klaim'])) ?>"
-                                       class="mt-2 inline-block rounded-lg bg-tt-navy px-3 py-2 text-xs font-semibold text-white hover:bg-tt-orange hover:text-tt-navy">
-                                        Konfirmasi Terima
-                                    </a>
-                                <?php elseif ($klaim['status_verifikasi'] === 'diterima'): ?>
-                                    <p class="text-xs font-semibold">
-                                        Diterima <?= h(format_date_time($klaim['tanggal_diterima'])) ?>
-                                    </p>
-                                    <p class="mt-1 text-xs">
-                                        Rating: <?= h($klaim['rating_feedback'] ?? '-') ?>/5
-                                    </p>
-                                    <?php if (!empty($klaim['komentar_feedback'])): ?>
-                                        <p class="mt-1 text-xs text-gray-600">
-                                            <?= h($klaim['komentar_feedback']) ?>
-                                        </p>
-                                    <?php endif; ?>
-                                <?php else: ?>
-                                    <span class="text-xs text-gray-500">-</span>
-                                <?php endif; ?>
+    <section class="space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-4 px-4">
+            <div>
+                <h2 id="table-title" class="font-display text-xl font-semibold">
+                    Laporan Temuan Barang
+                </h2>
+                <p id="table-description" class="mt-1 text-xs text-tt-navy/80">
+                    Daftar barang temuan yang pernah kamu laporkan.
+                </p>
+            </div>
+
+            <!-- nav pagination -->
+            <div
+                id="pagination"
+                class="flex items-center gap-1 rounded-full bg-white px-3 py-2 shadow-sm">
+                <button
+                    type="button"
+                    id="prev-page"
+                    class="flex h-8 w-8 items-center justify-center rounded-full text-2xl font-semibold leading-none transition hover:bg-tt-tablehead disabled:cursor-not-allowed disabled:opacity-40"
+                    aria-label="Halaman sebelumnya">
+                    ‹
+                </button>
+
+                <div id="page-numbers" class="flex items-center gap-1"></div>
+
+                <button
+                    type="button"
+                    id="next-page"
+                    class="flex h-8 w-8 items-center justify-center rounded-full text-2xl font-semibold leading-none transition hover:bg-tt-tablehead disabled:cursor-not-allowed disabled:opacity-40"
+                    aria-label="Halaman berikutnya">
+                    ›
+                </button>
+            </div>
+        </div>
+
+        <!-- tabel -->
+        <div class="overflow-hidden rounded-2xl border border-tt-outline bg-white">
+            <div class="overflow-x-auto">
+                <table class="w-full min-w-[850px] border-collapse text-left">
+                    <thead id="riwayat-table-head" class="bg-tt-tablehead">
+                        <tr class="font-display text-base font-semibold">
+                            <th class="px-6 py-5 whitespace-nowrap">Nama Barang</th>
+                            <th class="px-6 py-5 whitespace-nowrap">Kategori</th>
+                            <th class="px-6 py-5 whitespace-nowrap">Lokasi</th>
+                            <th class="px-6 py-5 whitespace-nowrap">Tanggal &amp; Waktu</th>
+                            <th class="px-6 py-5 whitespace-nowrap">Status</th>
+                            <th class="px-6 py-5 whitespace-nowrap">Aksi</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="riwayat-table-body" class="divide-y divide-tt-outline text-sm">
+                        <tr>
+                            <td colspan="6" class="px-6 py-10 text-center text-slate-500">
+                                Memuat data...
                             </td>
                         </tr>
-                    <?php endforeach; ?>
-                <?php endif; ?>
-            </tbody>
-        </table>
-    </div>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
 </main>
+
+<script>
+    window.riwayatData = <?= json_encode($riwayatPayload, $jsonFlags) ?>;
+    window.riwayatTabs = <?= json_encode($tabData, $jsonFlags) ?>;
+</script>
+<script src="<?= h(base_url('assets/js/mhs-riwayat.js')) ?>"></script>
 
 <?php require_once APP_ROOT . '/App/views/components/footer.php'; ?>
