@@ -31,9 +31,10 @@ $tanggalAkhirInput = $tanggalAkhirInput ?? date('Y-m-d');
 $rekapError = $rekapError ?? null;
 
 // Tabel kategori & lokasi bentuknya sama: judul => [judul kolom pertama, data]
+// judul => [judul kolom pertama, data, id tabel untuk pagination]
 $tabelRingkasan = [
-    'Jumlah Berdasarkan Kategori' => ['Kategori', $perKategori],
-    'Jumlah Berdasarkan Lokasi'   => ['Lokasi',   $perLokasi],
+    'Jumlah Berdasarkan Kategori' => ['Kategori', $perKategori, 'rekap-kategori'],
+    'Jumlah Berdasarkan Lokasi'   => ['Lokasi',   $perLokasi,   'rekap-lokasi'],
 ];
 ?>
 <div class="flex flex-col gap-4">
@@ -127,9 +128,13 @@ $tabelRingkasan = [
 </section>
 
 <!-- Jumlah berdasarkan kategori & lokasi -->
-<?php foreach ($tabelRingkasan as $judulTabel => [$kolomPertama, $daftarBaris]): ?>
+<?php foreach ($tabelRingkasan as $judulTabel => [$kolomPertama, $daftarBaris, $idTabel]): ?>
     <section class="mt-2.5 flex flex-col gap-2.5">
-        <h2 class="p-4 font-display text-xl font-semibold"><?= h($judulTabel) ?></h2>
+        <div class="flex flex-wrap items-end justify-between gap-4">
+            <h2 class="p-4 font-display text-xl font-semibold"><?= h($judulTabel) ?></h2>
+            <!-- Nomor halaman diisi pagination.js -->
+            <div data-pagination-for="<?= h($idTabel) ?>"></div>
+        </div>
 
         <div class="tt-table-wrap">
             <table class="tt-table min-w-150">
@@ -140,7 +145,7 @@ $tabelRingkasan = [
                         <th class="w-1/3">Selesai</th>
                     </tr>
                 </thead>
-                <tbody>
+                <tbody id="<?= h($idTabel) ?>" data-paginate>
                     <?php if ($daftarBaris === []): ?>
                         <tr>
                             <td colspan="3" class="py-6 text-center text-sm text-gray-600">

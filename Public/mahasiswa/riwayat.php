@@ -45,8 +45,14 @@ require_once APP_ROOT . '/App/views/components/mahasiswa/navbar.php';
         'temuan' => ['title' => 'Laporan Temuan Barang', 'description' => 'Daftar barang temuan yang pernah kamu laporkan.'],
         'hilang' => ['title' => 'Laporan Kehilangan Barang', 'description' => 'Daftar barang hilang yang pernah kamu laporkan.'],
     ] as $jenis => $section): ?>
-        <h2 class="mt-12 font-display text-lg font-semibold"><?= h($section['title']) ?></h2>
-        <p class="mt-2 text-xs"><?= h($section['description']) ?></p>
+        <div class="mt-12 flex flex-wrap items-end justify-between gap-4">
+            <div>
+                <h2 class="font-display text-lg font-semibold"><?= h($section['title']) ?></h2>
+                <p class="mt-2 text-xs"><?= h($section['description']) ?></p>
+            </div>
+            <!-- Nomor halaman diisi pagination.js -->
+            <div data-pagination-for="riwayat-<?= h($jenis) ?>"></div>
+        </div>
 
         <div class="mt-6 overflow-x-auto rounded-2xl border border-tt-outline bg-white">
             <table class="w-full min-w-180 text-left text-sm">
@@ -60,7 +66,7 @@ require_once APP_ROOT . '/App/views/components/mahasiswa/navbar.php';
                         <th class="px-6 py-5 font-semibold whitespace-nowrap">Aksi</th>
                     </tr>
                 </thead>
-                <tbody>
+                <tbody id="riwayat-<?= h($jenis) ?>" data-paginate>
                     <?php if ($riwayat[$jenis] === []): ?>
                         <tr><td colspan="6" class="px-6 py-6 text-left text-gray-500 md:text-center">Belum ada laporan.</td></tr>
                     <?php else: ?>
@@ -83,8 +89,14 @@ require_once APP_ROOT . '/App/views/components/mahasiswa/navbar.php';
         </div>
     <?php endforeach; ?>
 
-    <h2 class="mt-12 font-display text-lg font-semibold">Riwayat Klaim Barang</h2>
-    <p class="mt-2 text-xs">Daftar klaim barang yang pernah kamu ajukan.</p>
+    <div class="mt-12 flex flex-wrap items-end justify-between gap-4">
+        <div>
+            <h2 class="font-display text-lg font-semibold">Riwayat Klaim Barang</h2>
+            <p class="mt-2 text-xs">Daftar klaim barang yang pernah kamu ajukan.</p>
+        </div>
+        <!-- Nomor halaman diisi pagination.js -->
+        <div data-pagination-for="riwayat-klaim"></div>
+    </div>
 
     <div class="mt-6 overflow-x-auto rounded-2xl border border-tt-outline bg-white">
         <table class="w-full min-w-180 text-left text-sm">
@@ -97,7 +109,7 @@ require_once APP_ROOT . '/App/views/components/mahasiswa/navbar.php';
                     <th class="px-6 py-5 font-semibold whitespace-nowrap">Aksi</th>
                 </tr>
             </thead>
-            <tbody>
+            <tbody id="riwayat-klaim" data-paginate>
                 <?php if ($riwayat['klaim'] === []): ?>
                     <tr><td colspan="5" class="px-6 py-6 text-left text-gray-500 md:text-center">Belum ada klaim.</td></tr>
                 <?php else: ?>

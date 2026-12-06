@@ -221,7 +221,11 @@ require_once APP_ROOT . '/App/views/components/admin/navbar.php';
 
     <!-- Daftar pos penyerahan -->
     <section class="mt-2.5 flex flex-col gap-2.5">
-        <h2 class="p-4 font-display text-xl font-semibold">Pos Penyerahan</h2>
+        <div class="flex flex-wrap items-end justify-between gap-4">
+            <h2 class="p-4 font-display text-xl font-semibold">Pos Penyerahan</h2>
+            <!-- Nomor halaman diisi pagination.js -->
+            <div data-pagination-for="tabel-pos"></div>
+        </div>
 
         <div class="tt-table-wrap">
             <table class="tt-table min-w-225">
@@ -234,7 +238,7 @@ require_once APP_ROOT . '/App/views/components/admin/navbar.php';
                         <th class="w-1/5">Aksi</th>
                     </tr>
                 </thead>
-                <tbody>
+                <tbody id="tabel-pos" data-paginate>
                     <?php if ($daftarPos === []): ?>
                         <tr>
                             <td colspan="5" class="text-center">Belum ada pos penyerahan.</td>

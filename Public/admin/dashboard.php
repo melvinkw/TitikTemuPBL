@@ -93,9 +93,9 @@ require_once APP_ROOT . '/App/views/components/admin/navbar.php';
 
     <!-- Laporan yang perlu diperiksa -->
     <section class="mt-2.5 flex flex-col gap-2.5">
-        <div class="flex items-end justify-between gap-2.5">
+        <div class="flex flex-wrap items-end justify-between gap-2.5">
             <h2 class="p-4 font-display text-xl font-semibold">Laporan yang Perlu Diperiksa</h2>
-            <div class="flex items-center gap-4">
+            <div class="flex flex-wrap items-center gap-x-4">
                 <a href="<?= h(base_url('admin/kecocokan/kecocokan.php')) ?>" class="px-2.75 py-3 text-sm font-semibold whitespace-nowrap hover:text-tt-orange">Kandidat Kecocokan (<?= h($dataDashboard['stats']['match_candidates']) ?>)</a>
                 <a href="<?= h(base_url('admin/laporan/daftar.php')) ?>" class="px-2.75 py-3 text-sm font-semibold whitespace-nowrap hover:text-tt-orange">Lihat Semua &gt;&gt;</a>
             </div>
@@ -144,8 +144,6 @@ require_once APP_ROOT . '/App/views/components/admin/navbar.php';
                 <h2 class="font-display text-xl font-semibold">Login Mahasiswa Terbaru</h2>
                 <p class="text-xs">Mahasiswa yang terakhir masuk ke TitikTemu menggunakan akun SIAKAD.</p>
             </div>
-            <!-- Halaman daftar semua mahasiswa belum ada -->
-            <a href="#" class="px-2.75 py-3 text-sm font-semibold whitespace-nowrap hover:text-tt-orange">Lihat Semua &gt;&gt;</a>
         </div>
 
         <div class="tt-table-wrap">

@@ -180,7 +180,11 @@ require_once APP_ROOT . '/App/views/components/admin/navbar.php';
                     Kandidat muncul bila kategori sama, selisih tanggal kejadian maksimal 30 hari, pelapornya berbeda, dan kedua laporan sudah disetujui.
                 </p>
             </div>
-            <span class="p-4 text-sm font-semibold"><?= count($kandidatList) ?> kandidat</span>
+            <div class="flex flex-wrap items-center gap-4 p-4">
+                <span class="text-sm font-semibold"><?= count($kandidatList) ?> kandidat</span>
+                <!-- Satu kandidat per halaman (sesuai Figma); nomor halaman diisi pagination.js -->
+                <div data-pagination-for="daftar-kandidat"></div>
+            </div>
         </div>
 
         <?php if ($kandidatList === []): ?>
@@ -189,6 +193,7 @@ require_once APP_ROOT . '/App/views/components/admin/navbar.php';
             </div>
         <?php endif; ?>
 
+        <div id="daftar-kandidat" class="flex flex-col gap-2.5" data-paginate="1">
         <?php foreach ($kandidatList as $kandidat): ?>
             <?php
             $idHilang = (int) $kandidat['id_pengumuman_hilang'];
@@ -293,11 +298,16 @@ require_once APP_ROOT . '/App/views/components/admin/navbar.php';
                 </form>
             </div>
         <?php endforeach; ?>
+        </div>
     </section>
 
     <!-- Pasangan yang sudah ditinjau -->
     <section class="mt-2.5 flex flex-col gap-2.5">
-        <h2 class="p-4 font-display text-xl font-semibold">Pasangan yang Sudah Ditinjau</h2>
+        <div class="flex flex-wrap items-end justify-between gap-4">
+            <h2 class="p-4 font-display text-xl font-semibold">Pasangan yang Sudah Ditinjau</h2>
+            <!-- Nomor halaman diisi pagination.js -->
+            <div data-pagination-for="tabel-sudah-ditinjau"></div>
+        </div>
 
         <div class="tt-table-wrap">
             <table class="tt-table min-w-250">
@@ -311,7 +321,7 @@ require_once APP_ROOT . '/App/views/components/admin/navbar.php';
                         <th class="w-1/6">Catatan</th>
                     </tr>
                 </thead>
-                <tbody>
+                <tbody id="tabel-sudah-ditinjau" data-paginate>
                     <?php if ($sudahDitinjau === []): ?>
                         <tr>
                             <td colspan="6" class="text-center">Belum ada pasangan yang ditinjau.</td>
@@ -352,9 +362,13 @@ require_once APP_ROOT . '/App/views/components/admin/navbar.php';
                     <?= $emailPerluKirim ?> email menunggu atau gagal dan masih bisa dikirim ulang.
                 </p>
             </div>
-            <a href="<?= h(base_url('admin/email/log-email.php')) ?>" class="px-2.75 py-3 text-sm font-semibold whitespace-nowrap hover:text-tt-orange">
-                Buka Log Email &gt;&gt;
-            </a>
+            <!-- Nomor halaman diisi pagination.js -->
+            <div class="flex flex-wrap items-center gap-4">
+                <div data-pagination-for="tabel-log-email"></div>
+                <a href="<?= h(base_url('admin/email/log-email.php')) ?>" class="px-2.75 py-3 text-sm font-semibold whitespace-nowrap hover:text-tt-orange">
+                    Buka Log Email &gt;&gt;
+                </a>
+            </div>
         </div>
 
         <?php require APP_ROOT . '/App/views/components/tabel-log-email.php'; ?>

@@ -77,14 +77,19 @@ require_once APP_ROOT . '/App/views/components/petugas/navbar.php';
 
         <section class="rounded-2xl border border-tt-outline bg-white">
 
-            <div class="border-b border-tt-outline p-5">
-                <h2 class="font-display text-xl font-bold">
-                    Menunggu Diambil
-                </h2>
+            <div class="flex flex-wrap items-end justify-between gap-4 border-b border-tt-outline p-5">
+                <div>
+                    <h2 class="font-display text-xl font-bold">
+                        Menunggu Diambil
+                    </h2>
 
-                <p class="mt-1 text-sm text-slate-500">
-                    <?= count($queue) ?> barang siap diambil pemiliknya
-                </p>
+                    <p class="mt-1 text-sm text-slate-500">
+                        <?= count($queue) ?> barang siap diambil pemiliknya
+                    </p>
+                </div>
+
+                <!-- Nomor halaman diisi pagination.js -->
+                <div data-pagination-for="tabel-menunggu-diambil"></div>
             </div>
 
             <div class="overflow-x-auto">
@@ -101,7 +106,7 @@ require_once APP_ROOT . '/App/views/components/petugas/navbar.php';
                         </tr>
                     </thead>
 
-                    <tbody class="divide-y divide-slate-100">
+                    <tbody id="tabel-menunggu-diambil" class="divide-y divide-slate-100" data-paginate>
 
                         <?php if ($queue === []): ?>
 
@@ -159,9 +164,14 @@ require_once APP_ROOT . '/App/views/components/petugas/navbar.php';
 
         <section class="mt-10">
 
-            <h2 class="mb-4 font-display text-xl font-bold">
-                Sudah Diterima Mahasiswa
-            </h2>
+            <div class="mb-4 flex flex-wrap items-end justify-between gap-4">
+                <h2 class="font-display text-xl font-bold">
+                    Sudah Diterima Mahasiswa
+                </h2>
+
+                <!-- Nomor halaman diisi pagination.js -->
+                <div data-pagination-for="tabel-sudah-diterima"></div>
+            </div>
 
             <div class="overflow-x-auto rounded-2xl border border-tt-outline bg-white">
 
@@ -177,7 +187,7 @@ require_once APP_ROOT . '/App/views/components/petugas/navbar.php';
                         </tr>
                     </thead>
 
-                    <tbody class="divide-y divide-slate-100">
+                    <tbody id="tabel-sudah-diterima" class="divide-y divide-slate-100" data-paginate>
 
                         <?php if ($received === []): ?>
 

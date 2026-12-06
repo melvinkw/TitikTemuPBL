@@ -179,7 +179,11 @@ require_once APP_ROOT . '/App/views/components/admin/navbar.php';
 
     <!-- Daftar kategori -->
     <section class="mt-2.5 flex flex-col gap-2.5">
-        <h2 class="p-4 font-display text-xl font-semibold">Kategori Barang</h2>
+        <div class="flex flex-wrap items-end justify-between gap-4">
+            <h2 class="p-4 font-display text-xl font-semibold">Kategori Barang</h2>
+            <!-- Nomor halaman diisi pagination.js -->
+            <div data-pagination-for="tabel-kategori"></div>
+        </div>
 
         <div class="tt-table-wrap">
             <table class="tt-table min-w-200">
@@ -191,7 +195,7 @@ require_once APP_ROOT . '/App/views/components/admin/navbar.php';
                         <th class="w-1/4">Aksi</th>
                     </tr>
                 </thead>
-                <tbody>
+                <tbody id="tabel-kategori" data-paginate>
                     <?php if ($daftarKategori === []): ?>
                         <tr>
                             <td colspan="4" class="text-center">Belum ada kategori.</td>
