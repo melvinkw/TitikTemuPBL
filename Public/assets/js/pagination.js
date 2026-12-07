@@ -12,7 +12,7 @@
  *        <div data-pagination-for="tabel-kategori"></div>
  *      Kalau tidak ada, nomor halaman otomatis muncul di kanan bawah tabel.
  *
- * Kalau jumlah baris tidak lebih dari satu halaman, nomor halaman tidak ditampilkan.
+ * Nomor halaman selalu ditampilkan, walaupun datanya cuma satu halaman (‹ 1 ›).
  * Baris dengan atribut data-paginate-skip (misalnya baris "Belum ada data") tidak dihitung.
  * Item dengan atribut data-paginate-active (misalnya klaim yang sedang dibuka) membuat
  * halaman pertama yang tampil adalah halaman tempat item itu berada.
@@ -55,12 +55,8 @@ document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('[data-paginate]').forEach((wadah) => {
         const perHalaman = Number(wadah.dataset.paginate) || PER_HALAMAN_BAWAAN;
         const item = Array.from(wadah.children).filter((el) => !el.hasAttribute('data-paginate-skip'));
-        const totalHalaman = Math.ceil(item.length / perHalaman);
-
-        // Satu halaman saja: tidak perlu nomor halaman
-        if (totalHalaman <= 1) {
-            return;
-        }
+        // Minimal 1 halaman, jadi nomor halaman tetap tampil walau data kosong atau sedikit
+        const totalHalaman = Math.max(1, Math.ceil(item.length / perHalaman));
 
         // Tempat nomor halaman: yang disiapkan di HTML, atau dibuat di bawah tabel
         let tempat = wadah.id
