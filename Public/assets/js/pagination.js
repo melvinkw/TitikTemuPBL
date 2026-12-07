@@ -6,7 +6,7 @@
  * Cara pakai:
  *   1. Beri atribut data-paginate pada elemen yang anak-anaknya mau dibagi per halaman
  *      (biasanya <tbody>, atau <div> berisi kartu). Isi angka untuk jumlah per halaman,
- *      kosong = 8.
+ *      kosong = 5.
  *        <tbody id="tabel-kategori" data-paginate> ... </tbody>
  *   2. (Opsional) Taruh tempat nomor halaman, misalnya di samping judul tabel:
  *        <div data-pagination-for="tabel-kategori"></div>
@@ -18,7 +18,7 @@
  * halaman pertama yang tampil adalah halaman tempat item itu berada.
  */
 document.addEventListener('DOMContentLoaded', () => {
-    const PER_HALAMAN_BAWAAN = 8;
+    const PER_HALAMAN_BAWAAN = 5;
 
     // Nama class ditulis lengkap supaya ikut terbaca Tailwind saat build
     const KELAS_NAV = 'flex items-center gap-1 rounded-full bg-white px-3 py-2 shadow-sm';
