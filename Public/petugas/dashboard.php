@@ -158,91 +158,11 @@ $recentStudents = $dashboardData['recent_students'];
 
                 </div>
 
-                <div class="overflow-hidden rounded-2xl border border-tt-outline bg-white">
-
-                    <div class="overflow-x-auto">
-
-                        <table class="w-full min-w-[850px] border-collapse text-left">
-
-                            <thead class="bg-tt-tablehead">
-
-                                <tr class="font-display text-lg font-semibold">
-
-                                    <th class="px-5 py-5">Jenis</th>
-                                    <th class="px-5 py-5">Barang</th>
-                                    <th class="px-5 py-5">Pelapor</th>
-                                    <th class="px-5 py-5">Lokasi</th>
-                                    <th class="px-5 py-5">Dibuat</th>
-                                    <th class="px-5 py-5 text-center"> Aksi </th>
-
-                                </tr>
-
-                            </thead>
-
-                            <tbody class="divide-y divide-tt-outline text-sm">
-
-                                <?php if ($reports === []): ?>
-
-                                    <tr>
-                                        <td colspan="6" class="px-5 py-10 text-center text-slate-500">
-
-                                            Belum ada laporan yang menunggu
-                                            pemeriksaan.
-
-                                        </td>
-                                    </tr>
-
-                                <?php else: ?>
-
-                                    <?php foreach ($reports as $report): ?>
-
-                                        <tr class="transition hover:bg-slate-50">
-
-                                            <td class="whitespace-nowrap px-5 py-4">
-                                                <?= h($report['jenis']) ?>
-                                            </td>
-
-                                            <td class="px-5 py-4 font-medium">
-                                                <?= h($report['judul']) ?>
-                                            </td>
-
-                                            <td class="px-5 py-4">
-                                                <?= h($report['pelapor']) ?>
-                                            </td>
-
-                                            <td class="px-5 py-4">
-                                                <?= h($report['lokasi']) ?>
-                                            </td>
-
-                                            <td class="whitespace-nowrap px-5 py-4 tabular-nums">
-
-                                                <?= h(format_date_time($report['created_at'])) ?>
-
-                                            </td>
-
-                                            <td class="px-5 py-4 text-center">
-
-                                                <a href="<?= h(base_url('petugas/laporan/Detail-Laporan.php?id=' . (int)$report['id_pengumuman'])) ?>" class="inline-flex min-h-10 items-center justify-center rounded-[10px] bg-tt-navy px-4 py-2 text-sm font-semibold text-white transition hover:bg-tt-navy/90">
-
-                                                    Periksa
-
-                                                </a>
-
-                                            </td>
-
-                                        </tr>
-
-                                    <?php endforeach; ?>
-
-                                <?php endif; ?>
-
-                            </tbody>
-
-                        </table>
-
-                    </div>
-
-                </div>
+                <?php
+                $laporanDiperiksa = $reports;
+                $alamatDetail = 'petugas/laporan/Detail-Laporan.php';
+                require APP_ROOT . '/App/views/components/kartu-laporan-diperiksa.php';
+                ?>
 
             </section>
 

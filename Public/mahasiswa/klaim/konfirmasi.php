@@ -47,7 +47,7 @@ require_once APP_ROOT . '/App/views/components/mahasiswa/navbar.php';
 ?>
 
 <main class="w-full px-4 py-8 md:px-20">
-    <a href="<?= h(base_url('mahasiswa/riwayat.php')) ?>"
+    <a href="<?= h(base_url('mahasiswa/riwayat.php?tab=klaim')) ?>"
        class="text-sm font-semibold hover:text-tt-orange">&lt;&lt; Kembali ke riwayat</a>
 
     <?php if ($pesan !== null): ?>

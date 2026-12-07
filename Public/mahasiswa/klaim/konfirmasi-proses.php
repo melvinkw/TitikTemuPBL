@@ -33,7 +33,7 @@ if ($idKlaim === false || $idKlaim === null || $idKlaim < 1) {
         'message' => 'ID klaim tidak valid.',
     ]);
 
-    redirect('/mahasiswa/riwayat.php');
+    redirect('/mahasiswa/riwayat.php?tab=klaim');
 }
 
 if ($rating === false || $rating === null || $rating < 1 || $rating > 5) {
@@ -59,7 +59,7 @@ try {
         'message' => 'Terima kasih! Barang sudah ditandai diterima dan feedbackmu tersimpan.',
     ]);
 
-    redirect('/mahasiswa/riwayat.php');
+    redirect('/mahasiswa/riwayat.php?tab=klaim');
 } catch (UserVisibleException $error) {
     flash([
         'type' => 'error',
