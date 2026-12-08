@@ -101,40 +101,11 @@ require_once APP_ROOT . '/App/views/components/admin/navbar.php';
             </div>
         </div>
 
-        <div class="tt-table-wrap">
-            <table class="tt-table min-w-225">
-                <thead>
-                    <tr>
-                        <th>Jenis</th>
-                        <th>Barang</th>
-                        <th>Pelapor</th>
-                        <th>Lokasi</th>
-                        <th>Dibuat</th>
-                        <th>Aksi</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <?php if ($laporanPerluDiperiksa === []): ?>
-                        <tr>
-                            <td colspan="6" class="text-center">Tidak ada laporan yang menunggu pemeriksaan.</td>
-                        </tr>
-                    <?php else: ?>
-                        <?php foreach ($laporanPerluDiperiksa as $laporan): ?>
-                            <tr>
-                                <td><?= h($laporan['jenis']) ?></td>
-                                <td><?= h($laporan['judul']) ?></td>
-                                <td><?= h($laporan['pelapor']) ?></td>
-                                <td><?= h($laporan['lokasi']) ?></td>
-                                <td class="whitespace-nowrap"><?= h(format_date_time($laporan['created_at'])) ?></td>
-                                <td>
-                                    <a href="<?= h(base_url('admin/laporan/detail.php?id=' . (int) $laporan['id_pengumuman'])) ?>" class="tt-btn">Periksa</a>
-                                </td>
-                            </tr>
-                        <?php endforeach; ?>
-                    <?php endif; ?>
-                </tbody>
-            </table>
-        </div>
+        <?php
+        $laporanDiperiksa = $laporanPerluDiperiksa;
+        $alamatDetail = 'admin/laporan/detail.php';
+        require APP_ROOT . '/App/views/components/kartu-laporan-diperiksa.php';
+        ?>
     </section>
 
     <!-- Login mahasiswa terbaru -->

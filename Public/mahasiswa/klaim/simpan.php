@@ -29,7 +29,7 @@ try {
         'id_klaim' => $idKlaim,
     ]);
 
-    redirect('/mahasiswa/riwayat.php');
+    redirect('/mahasiswa/riwayat.php?tab=klaim');
 } catch (UserVisibleException $error) {
     flash([
         'type' => 'error',

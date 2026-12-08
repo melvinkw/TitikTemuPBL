@@ -10,6 +10,17 @@ $currentUser = auth_require_role(['mahasiswa']);
 $riwayat = get_mahasiswa_claim_history(db(), (int) $currentUser['id_pengguna']);
 $pesan = flash();
 
+// Tab yang dibuka: dari ?tab=..., supaya kembali dari halaman detail tetap di tab yang sama.
+// kunci => label tombol tab
+$tabRiwayat = [
+    'temuan' => 'Laporan Temuan',
+    'hilang' => 'Laporan Kehilangan',
+    'klaim'  => 'Riwayat Klaim',
+];
+$tabAktif = is_string($_GET['tab'] ?? null) && isset($tabRiwayat[$_GET['tab']])
+    ? $_GET['tab']
+    : 'temuan';
+
 $pageTitle = 'Riwayat Laporan';
 $menuAktif = 'riwayat';
 
@@ -40,12 +51,28 @@ require_once APP_ROOT . '/App/views/components/mahasiswa/navbar.php';
     <h1 class="mt-2 font-display text-2xl font-bold">Riwayat Laporan Saya</h1>
     <p class="mt-2 text-sm">Daftar laporan kehilangan, barang temuan, dan klaim yang pernah kamu ajukan.</p>
 
+    <!-- Tab riwayat (gaya sama dengan tab Data Master petugas). Diatur riwayat-tab.js -->
+    <div class="mt-6 flex flex-wrap gap-2" role="tablist">
+        <?php foreach ($tabRiwayat as $kunci => $label): ?>
+            <button
+                type="button"
+                role="tab"
+                data-tab-riwayat="<?= h($kunci) ?>"
+                aria-selected="<?= $kunci === $tabAktif ? 'true' : 'false' ?>"
+                class="rounded-full border px-4 py-2.5 text-sm font-semibold transition <?= $kunci === $tabAktif
+                    ? 'border-tt-orange bg-tt-orange text-tt-navy'
+                    : 'border-tt-outline bg-white text-tt-navy hover:bg-white/70' ?>">
+                <?= h($label) ?>
+            </button>
+        <?php endforeach; ?>
+    </div>
 
     <?php foreach ([
         'temuan' => ['title' => 'Laporan Temuan Barang', 'description' => 'Daftar barang temuan yang pernah kamu laporkan.'],
         'hilang' => ['title' => 'Laporan Kehilangan Barang', 'description' => 'Daftar barang hilang yang pernah kamu laporkan.'],
     ] as $jenis => $section): ?>
-        <div class="mt-12 flex flex-wrap items-end justify-between gap-4">
+        <section data-panel-riwayat="<?= h($jenis) ?>" <?= $jenis === $tabAktif ? '' : 'hidden' ?>>
+        <div class="mt-8 flex flex-wrap items-end justify-between gap-4">
             <div>
                 <h2 class="font-display text-lg font-semibold"><?= h($section['title']) ?></h2>
                 <p class="mt-2 text-xs"><?= h($section['description']) ?></p>
@@ -68,7 +95,7 @@ require_once APP_ROOT . '/App/views/components/mahasiswa/navbar.php';
                 </thead>
                 <tbody id="riwayat-<?= h($jenis) ?>" data-paginate>
                     <?php if ($riwayat[$jenis] === []): ?>
-                        <tr><td colspan="6" class="px-6 py-6 text-left text-gray-500 md:text-center">Belum ada laporan.</td></tr>
+                        <tr data-paginate-skip><td colspan="6" class="px-6 py-6 text-left text-gray-500 md:text-center">Belum ada laporan.</td></tr>
                     <?php else: ?>
                         <?php foreach ($riwayat[$jenis] as $laporan): ?>
                             <tr class="border-t border-tt-outline">
@@ -87,9 +114,11 @@ require_once APP_ROOT . '/App/views/components/mahasiswa/navbar.php';
                 </tbody>
             </table>
         </div>
+        </section>
     <?php endforeach; ?>
 
-    <div class="mt-12 flex flex-wrap items-end justify-between gap-4">
+    <section data-panel-riwayat="klaim" <?= $tabAktif === 'klaim' ? '' : 'hidden' ?>>
+    <div class="mt-8 flex flex-wrap items-end justify-between gap-4">
         <div>
             <h2 class="font-display text-lg font-semibold">Riwayat Klaim Barang</h2>
             <p class="mt-2 text-xs">Daftar klaim barang yang pernah kamu ajukan.</p>
@@ -111,7 +140,7 @@ require_once APP_ROOT . '/App/views/components/mahasiswa/navbar.php';
             </thead>
             <tbody id="riwayat-klaim" data-paginate>
                 <?php if ($riwayat['klaim'] === []): ?>
-                    <tr><td colspan="5" class="px-6 py-6 text-left text-gray-500 md:text-center">Belum ada klaim.</td></tr>
+                    <tr data-paginate-skip><td colspan="5" class="px-6 py-6 text-left text-gray-500 md:text-center">Belum ada klaim.</td></tr>
                 <?php else: ?>
                     <?php foreach ($riwayat['klaim'] as $klaim): ?>
                         <tr class="border-t border-tt-outline">
@@ -153,6 +182,9 @@ require_once APP_ROOT . '/App/views/components/mahasiswa/navbar.php';
             </tbody>
         </table>
     </div>
+    </section>
 </main>
+
+<script src="<?= h(base_url('assets/js/riwayat-tab.js')) ?>" defer></script>
 
 <?php require_once APP_ROOT . '/App/views/components/footer.php'; ?>
