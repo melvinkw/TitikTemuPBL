@@ -375,6 +375,47 @@ if (
         <a href="?modal=hilang" class="rounded-lg bg-tt-navy px-3 py-3 text-xs font-semibold text-white hover:bg-tt-orange hover:text-tt-navy">+ Buat Laporan</a>
     </div>
 
+    <!-- Layanan bantuan & chat-->
+    <div class="mt-6 flex flex-col items-start justify-between gap-6 rounded-2xl border border-tt-outline bg-white p-6 lg:flex-row lg:items-center">
+        <div class="max-w-xl">
+            <p class="text-xs font-semibold">LAYANAN BANTUAN &amp; KONFIRMASI</p>
+            <h2 class="mt-2 font-display text-2xl font-bold">Butuh bantuan atau info pemberitahuan cepat?</h2>
+            <p class="mt-2 text-xs text-tt-navy/80">
+                Pilih salah satu kontak layanan berikut untuk konfirmasi pemberitahuan laporan atau klaim barang.
+            </p>
+        </div>
+
+        <div class="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
+            <div class="flex items-center justify-between gap-4 rounded-xl border border-tt-outline bg-tt-primary/40 px-4 py-3">
+                <div>
+                    <p class="text-xs font-semibold text-tt-navy">CP 1 — Admin Layanan</p>
+                    <p class="mt-0.5 text-xs text-tt-navy/80">0853-8525-8437</p>
+                </div>
+                <a
+                    href="https://wa.me/6285385258437"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="rounded-lg bg-tt-navy px-3 py-2 text-xs font-semibold text-white transition hover:bg-tt-orange hover:text-tt-navy">
+                    Chat
+                </a>
+            </div>
+
+            <div class="flex items-center justify-between gap-4 rounded-xl border border-tt-outline bg-tt-primary/40 px-4 py-3">
+                <div>
+                    <p class="text-xs font-semibold text-tt-navy">CP 2 — Admin Layanan</p>
+                    <p class="mt-0.5 text-xs text-tt-navy/80">0812-5970-2172</p>
+                </div>
+                <a
+                    href="https://wa.me/6281259702172"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="rounded-lg bg-tt-navy px-3 py-2 text-xs font-semibold text-white transition hover:bg-tt-orange hover:text-tt-navy">
+                    Chat
+                </a>
+            </div>
+        </div>
+    </div>
+
 </main>
 
 
