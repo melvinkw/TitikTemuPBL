@@ -28,7 +28,8 @@ function get_admin_dashboard_data(): array
                 WHERE status_kirim = 'gagal'
             ) AS gagal
 
-        FROM notifikasi_email
+        FROM kecocokan
+        WHERE status_kirim IS NOT NULL
         SQL;
 
     $email = $pdo->query($emailSql)->fetch(PDO::FETCH_ASSOC);

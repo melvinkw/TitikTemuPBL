@@ -9,7 +9,6 @@ UNION ALL SELECT 'foto_pengumuman',COUNT(*) FROM foto_pengumuman
 UNION ALL SELECT 'klaim',COUNT(*) FROM klaim
 UNION ALL SELECT 'kecocokan',COUNT(*) FROM kecocokan
 UNION ALL SELECT 'riwayat_status_pengumuman',COUNT(*) FROM riwayat_status_pengumuman
-UNION ALL SELECT 'notifikasi_email',COUNT(*) FROM notifikasi_email
 ORDER BY tabel;
 SELECT * FROM v_kandidat_kecocokan ORDER BY lokasi_sama DESC, selisih_hari LIMIT 20;
 SELECT event_object_table,trigger_name FROM information_schema.triggers WHERE trigger_schema='public' ORDER BY event_object_table,trigger_name;
@@ -19,7 +18,7 @@ FROM information_schema.columns
 WHERE table_schema='public'
   AND ((table_name='pengumuman' AND column_name IN ('email_kontak','lokasi_kejadian','tanggal_waktu_kejadian','status'))
     OR (table_name='pengguna' AND column_name IN ('nim','username','password_hash','role','last_login'))
-    OR (table_name='notifikasi_email' AND column_name IN ('status_kirim','jumlah_percobaan','error_terakhir')))
+    OR (table_name='kecocokan' AND column_name IN ('email_tujuan','status_kirim','jumlah_percobaan','error_terakhir','terkirim_pada')))
 ORDER BY table_name, ordinal_position;
 
 SELECT conrelid::regclass AS tabel, conname AS nama_constraint, pg_get_constraintdef(oid) AS definisi

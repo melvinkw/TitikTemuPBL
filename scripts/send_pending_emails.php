@@ -33,11 +33,11 @@ if (!$config['lengkap']) {
 $pdo = db();
 
 $antrean = $pdo->query(
-    "SELECT id_notifikasi
-     FROM notifikasi_email
+    "SELECT id_kecocokan
+     FROM kecocokan
      WHERE status_kirim = 'menunggu'
         OR (status_kirim = 'gagal' AND jumlah_percobaan < 5)
-     ORDER BY dibuat_pada ASC
+     ORDER BY ditinjau_pada ASC
      LIMIT 100"
 )->fetchAll(PDO::FETCH_ASSOC);
 
@@ -50,8 +50,8 @@ $terkirim = 0;
 $gagal = 0;
 
 foreach ($antrean as $baris) {
-    $idNotifikasi = (int) $baris['id_notifikasi'];
-    $hasil = send_notification_email($pdo, $idNotifikasi);
+    $idKecocokan = (int) $baris['id_kecocokan'];
+    $hasil = send_notification_email($pdo, $idKecocokan);
 
     if ($hasil['ok']) {
         $terkirim++;
@@ -59,7 +59,7 @@ foreach ($antrean as $baris) {
         $gagal++;
     }
 
-    echo '#' . $idNotifikasi . ' '
+    echo '#' . $idKecocokan . ' '
         . ($hasil['ok'] ? 'TERKIRIM' : 'GAGAL')
         . ' - '
         . $hasil['message']

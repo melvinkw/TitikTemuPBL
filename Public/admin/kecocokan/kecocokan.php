@@ -9,8 +9,9 @@
  * kecocokan dicatat oleh App/actions/kecocokan_actions.php.
  *
  * Tombol "Tandai Cocok & Kirim Email" tetap menyimpan keputusan walau SMTP
- * belum dikonfigurasi; email masuk antrean dan bisa dikirim ulang dari
- * halaman Log Email.
+ * belum dikonfigurasi. Status email tiap pasangan tampil di tabel Pasangan
+ * yang Sudah Ditinjau; tombol Detail membuka popup berisi status kirim dan
+ * tombol kirim ulang.
  */
 
 declare(strict_types=1);
@@ -31,6 +32,43 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     require_post();
     verify_csrf();
 
+    $aksi = is_string($_POST['aksi'] ?? null) ? $_POST['aksi'] : '';
+
+    // Kirim ulang dari popup Detail. Keputusan tidak disentuh.
+    if ($aksi === 'kirim-ulang') {
+        $idKecocokan = (int) ($_POST['id_kecocokan'] ?? 0);
+
+        if ($idKecocokan < 1) {
+            flash([
+                'type' => 'error',
+                'message' => 'Pasangan kecocokan tidak valid.',
+            ]);
+        } else {
+            try {
+                $pengiriman = send_notification_email(db(), $idKecocokan);
+
+                flash([
+                    'type' => $pengiriman['ok'] ? 'success' : 'error',
+                    'message' => $pengiriman['message'],
+                ]);
+            } catch (Throwable $error) {
+                error_log(
+                    '[TitikTemu] Kirim ulang email kecocokan gagal: '
+                        . get_class($error)
+                        . ' - '
+                        . $error->getMessage()
+                );
+
+                flash([
+                    'type' => 'error',
+                    'message' => 'Email belum dapat dikirim. Silakan coba lagi.',
+                ]);
+            }
+        }
+
+        redirect('/' . $halamanIni);
+    }
+
     $keputusan = is_string($_POST['keputusan'] ?? null) ? $_POST['keputusan'] : '';
     $idHilang = (int) ($_POST['id_pengumuman_hilang'] ?? 0);
     $idTemuan = (int) ($_POST['id_pengumuman_temuan'] ?? 0);
@@ -46,7 +84,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             $catatan
         );
 
-        if ($hasil['id_notifikasi'] === null) {
+        if (!$hasil['perlu_email']) {
             flash([
                 'type' => 'success',
                 'message' => 'Pasangan laporan dicatat sebagai tidak cocok.',
@@ -58,7 +96,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                     . 'Email untuk pasangan ini sudah terkirim sebelumnya.',
             ]);
         } else {
-            $pengiriman = send_notification_email(db(), $hasil['id_notifikasi']);
+            $pengiriman = send_notification_email(db(), $hasil['id_kecocokan']);
 
             flash([
                 'type' => $pengiriman['ok'] ? 'success' : 'error',
@@ -96,8 +134,6 @@ $deskripsiHalaman = 'Tinjau pasangan laporan kehilangan dan temuan yang mungkin 
 
 $kandidatList = [];
 $sudahDitinjau = [];
-$daftarNotifikasi = [];
-$emailPerluKirim = 0;
 $muatError = null;
 
 try {
@@ -105,8 +141,6 @@ try {
 
     $kandidatList = get_kandidat_kecocokan($pdo, 50);
     $sudahDitinjau = get_kecocokan_ditinjau($pdo, 100);
-    $daftarNotifikasi = get_notifikasi_email_terbaru($pdo, 50);
-    $emailPerluKirim = hitung_notifikasi_perlu_kirim($pdo);
 
     // Signed URL foto kandidat dibuat sekaligus; satu foto gagal tidak
     // menggagalkan seluruh halaman.
@@ -165,8 +199,7 @@ require_once APP_ROOT . '/App/views/components/admin/navbar.php';
         <div class="flex bg-[#FFF4EE]">
             <div class="w-1.5 shrink-0 bg-[#E48F31]"></div>
             <p class="flex-1 p-4 text-xs text-[#E48F31]">
-                Email dikirim hanya ketika admin memilih “Tandai Cocok &amp; Kirim Email”. Isi email menyatakan kemungkinan kecocokan, bukan kepastian kepemilikan. Kalau SMTP belum dikonfigurasi, keputusan tetap tersimpan dan email masuk antrean
-                <a href="<?= h(base_url('admin/email/log-email.php')) ?>" class="font-semibold underline">Log Email</a>.
+                Email dikirim hanya ketika admin memilih “Tandai Cocok &amp; Kirim Email”. Isi email menyatakan kemungkinan kecocokan, bukan kepastian kepemilikan. Kalau pengiriman gagal, keputusan tetap tersimpan; status email tampil di tabel Pasangan yang Sudah Ditinjau dan bisa dicoba ulang lewat tombol Detail.
             </p>
         </div>
     </div>
@@ -316,15 +349,17 @@ require_once APP_ROOT . '/App/views/components/admin/navbar.php';
                         <th class="w-1/6">Kehilangan</th>
                         <th class="w-1/6">Temuan</th>
                         <th class="w-1/6">Status</th>
+                        <th class="w-1/6">Email</th>
                         <th class="w-1/6">Ditinjau Oleh</th>
                         <th class="w-1/6">Waktu</th>
                         <th class="w-1/6">Catatan</th>
+                        <th class="w-1/6">Aksi</th>
                     </tr>
                 </thead>
                 <tbody id="tabel-sudah-ditinjau" data-paginate>
                     <?php if ($sudahDitinjau === []): ?>
                         <tr>
-                            <td colspan="6" class="text-center">Belum ada pasangan yang ditinjau.</td>
+                            <td colspan="8" class="text-center">Belum ada pasangan yang ditinjau.</td>
                         </tr>
                     <?php endif; ?>
 
@@ -336,6 +371,19 @@ require_once APP_ROOT . '/App/views/components/admin/navbar.php';
                             'tidak_cocok' => 'bg-red-100 text-red-700',
                             default => 'bg-tt-tablehead text-tt-navy',
                         };
+
+                        $statusEmail = $pasangan['status_kirim'] !== null
+                            ? (string) $pasangan['status_kirim']
+                            : null;
+                        $labelEmail = match ($statusEmail) {
+                            'menunggu' => ['Menunggu', 'bg-orange-100 text-tt-orange'],
+                            'terkirim' => ['Terkirim', 'bg-green-100 text-green-800'],
+                            'gagal' => ['Gagal', 'bg-red-100 text-red-700'],
+                            default => null,
+                        };
+                        $percobaanEmail = (int) $pasangan['jumlah_percobaan'];
+                        $bolehKirimUlang = $statusEmail === 'menunggu'
+                            || ($statusEmail === 'gagal' && $percobaanEmail < 5);
                         ?>
                         <tr>
                             <td><?= h($pasangan['judul_laporan_hilang']) ?></td>
@@ -343,9 +391,35 @@ require_once APP_ROOT . '/App/views/components/admin/navbar.php';
                             <td>
                                 <span class="tt-badge <?= h($kelasStatus) ?>"><?= h(label_status_kecocokan($statusPasangan)) ?></span>
                             </td>
+                            <td>
+                                <?php if ($labelEmail !== null): ?>
+                                    <span class="tt-badge <?= h($labelEmail[1]) ?>"><?= h($labelEmail[0]) ?></span>
+                                <?php else: ?>
+                                    —
+                                <?php endif; ?>
+                            </td>
                             <td><?= h($pasangan['nama_peninjau'] ?? '—') ?></td>
                             <td class="whitespace-nowrap"><?= h(format_date_time($pasangan['ditinjau_pada'] ?? null)) ?></td>
                             <td><?= h($pasangan['catatan_admin'] ?: '—') ?></td>
+                            <td>
+                                <?php if ($labelEmail !== null): ?>
+                                    <button
+                                        type="button"
+                                        class="tt-btn-outline"
+                                        data-detail-email
+                                        data-id="<?= (int) $pasangan['id_kecocokan'] ?>"
+                                        data-penerima="<?= h(trim(($pasangan['nama_penerima'] ?? '—') . ' (' . ($pasangan['email_tujuan'] ?? '—') . ')')) ?>"
+                                        data-status="<?= h($statusEmail) ?>"
+                                        data-status-label="<?= h($labelEmail[0]) ?>"
+                                        data-percobaan="<?= $percobaanEmail ?> kali"
+                                        data-error="<?= h((string) ($pasangan['error_terakhir'] ?? '')) ?>"
+                                        data-terkirim="<?= h(format_date_time($pasangan['terkirim_pada'] ?? null)) ?>"
+                                        data-boleh-kirim-ulang="<?= $bolehKirimUlang ? '1' : '0' ?>"
+                                    >Detail</button>
+                                <?php else: ?>
+                                    —
+                                <?php endif; ?>
+                            </td>
                         </tr>
                     <?php endforeach; ?>
                 </tbody>
@@ -353,27 +427,101 @@ require_once APP_ROOT . '/App/views/components/admin/navbar.php';
         </div>
     </section>
 
-    <!-- Log email -->
-    <section class="mt-2.5 flex flex-col gap-2.5">
-        <div class="flex flex-wrap items-end justify-between gap-2">
-            <div class="flex max-w-232.5 flex-col gap-2 p-4">
-                <h2 class="font-display text-xl font-semibold">Log Email</h2>
-                <p class="text-xs">
-                    <?= $emailPerluKirim ?> email menunggu atau gagal dan masih bisa dikirim ulang.
-                </p>
-            </div>
-            <!-- Nomor halaman diisi pagination.js -->
-            <div class="flex flex-wrap items-center gap-4">
-                <div data-pagination-for="tabel-log-email"></div>
-                <a href="<?= h(base_url('admin/email/log-email.php')) ?>" class="px-2.75 py-3 text-sm font-semibold whitespace-nowrap hover:text-tt-orange">
-                    Buka Log Email &gt;&gt;
-                </a>
+    <!-- Popup detail email: satu kotak dipakai semua baris, isinya diisi JS
+         dari atribut data-* tombol Detail supaya tidak ada query per baris. -->
+    <div id="detail-email" class="hidden fixed inset-0 z-50 overflow-y-auto overscroll-contain bg-black/40"
+         role="dialog" aria-modal="true" aria-labelledby="judul-detail-email">
+        <div class="flex min-h-full items-start justify-center p-3 sm:items-center sm:p-6">
+            <div class="w-full max-w-[560px] min-w-0 rounded-2xl bg-white p-4 sm:p-[18px]">
+                <h2 id="judul-detail-email" class="font-display text-xl font-semibold">Detail Email</h2>
+
+                <dl class="mt-4 grid grid-cols-1 gap-2 text-sm">
+                    <div>
+                        <dt class="text-xs font-semibold">Penerima</dt>
+                        <dd id="detail-penerima" class="break-all">—</dd>
+                    </div>
+                    <div>
+                        <dt class="text-xs font-semibold">Status</dt>
+                        <dd id="detail-status">—</dd>
+                    </div>
+                    <div>
+                        <dt class="text-xs font-semibold">Percobaan</dt>
+                        <dd id="detail-percobaan">—</dd>
+                    </div>
+                    <div>
+                        <dt class="text-xs font-semibold">Error terakhir</dt>
+                        <dd id="detail-error" class="break-all whitespace-pre-line">—</dd>
+                    </div>
+                    <div>
+                        <dt class="text-xs font-semibold">Terkirim pada</dt>
+                        <dd id="detail-terkirim">—</dd>
+                    </div>
+                </dl>
+
+                <div class="mt-4 flex flex-wrap items-center justify-end gap-2.5">
+                    <form id="form-kirim-ulang-email" method="post" action="<?= h(base_url($halamanIni)) ?>" class="hidden">
+                        <?= csrf_field() ?>
+                        <input type="hidden" name="aksi" value="kirim-ulang">
+                        <input type="hidden" name="id_kecocokan" id="id-kecocokan-kirim-ulang" value="">
+                        <button type="submit" class="tt-btn">Kirim Ulang</button>
+                    </form>
+                    <button type="button" class="tt-btn-outline" data-tutup-detail>Tutup</button>
+                </div>
             </div>
         </div>
-
-        <?php require APP_ROOT . '/App/views/components/tabel-log-email.php'; ?>
-    </section>
+    </div>
 
 </main>
+
+<script>
+    (() => {
+        const kotak = document.getElementById('detail-email');
+        if (!kotak) {
+            return;
+        }
+
+        const isi = (id, teks) => {
+            const el = document.getElementById(id);
+            if (el) {
+                el.textContent = teks;
+            }
+        };
+        const form = document.getElementById('form-kirim-ulang-email');
+        const inputId = document.getElementById('id-kecocokan-kirim-ulang');
+        const tutup = () => kotak.classList.add('hidden');
+
+        document.querySelectorAll('[data-detail-email]').forEach((tombol) => {
+            tombol.addEventListener('click', () => {
+                const data = tombol.dataset;
+
+                isi('detail-penerima', data.penerima);
+                isi('detail-status', data.statusLabel);
+                isi('detail-percobaan', data.percobaan);
+                isi('detail-error', data.error === '' ? '—' : data.error);
+                isi('detail-terkirim', data.terkirim);
+
+                inputId.value = data.id;
+                form.classList.toggle('hidden', data.bolehKirimUlang !== '1');
+                kotak.classList.remove('hidden');
+            });
+        });
+
+        kotak.querySelectorAll('[data-tutup-detail]').forEach((el) => {
+            el.addEventListener('click', tutup);
+        });
+
+        kotak.addEventListener('click', (event) => {
+            if (event.target === kotak) {
+                tutup();
+            }
+        });
+
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape' && !kotak.classList.contains('hidden')) {
+                tutup();
+            }
+        });
+    })();
+</script>
 
 <?php require_once APP_ROOT . '/App/views/components/footer.php'; ?>

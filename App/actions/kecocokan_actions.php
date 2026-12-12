@@ -13,6 +13,9 @@ require_once dirname(__DIR__) . '/services/mail_service.php';
  * Sistem tidak pernah menyimpulkan sendiri bahwa dua laporan itu barang yang
  * sama. View v_kandidat_kecocokan hanya mengurutkan kandidat; admin yang
  * memutuskan, dan keputusannya dicatat di tabel kecocokan.
+ *
+ * Status pengiriman email menempel pada baris kecocokan yang sama (migration
+ * 008): satu keputusan = satu email ke pemilik laporan kehilangan.
  */
 
 /** Status kecocokan di database → label yang dibaca admin. */
@@ -62,41 +65,15 @@ function validasi_catatan_kecocokan(?string $catatan): string
 }
 
 /**
- * Subjek dan isi email pemberitahuan kecocokan.
- * Email menyebut kemungkinan, bukan kepastian kepemilikan.
- *
- * @return array{subjek:string,isi:string}
- */
-function susun_notifikasi_kecocokan(array $pasangan): array
-{
-    $judulHilang = trim((string) ($pasangan['judul_laporan_hilang'] ?? ''));
-    $judulTemuan = trim((string) ($pasangan['judul_laporan_temuan'] ?? ''));
-
-    $subjek = 'TitikTemu: ada barang temuan yang mungkin sesuai dengan laporan Anda';
-
-    $isi = "Halo,\n\n"
-        . "Admin TitikTemu menemukan laporan barang temuan yang mungkin sesuai "
-        . "dengan laporan kehilangan Anda.\n\n"
-        . "Laporan kehilangan: {$judulHilang}\n"
-        . "Laporan barang temuan: {$judulTemuan}\n\n"
-        . "Ini baru kemungkinan kecocokan, bukan konfirmasi bahwa barang tersebut "
-        . "pasti milik Anda. Silakan login ke TitikTemu dan ikuti proses verifikasi "
-        . "oleh petugas. Jangan membagikan password atau kode rahasia melalui email.\n\n"
-        . "Salam,\nTim TitikTemu Polinema";
-
-    return ['subjek' => $subjek, 'isi' => $isi];
-}
-
-/**
  * Menyimpan keputusan admin atas satu pasangan laporan.
  *
- * keputusan = 'cocok'        -> status kemungkinan_cocok + baris notifikasi_email
+ * keputusan = 'cocok'        -> status kemungkinan_cocok + kolom email terisi
  * keputusan = 'tidak-cocok'  -> status tidak_cocok, tanpa email
  *
  * Semua tulisan terjadi dalam satu transaksi; pengiriman email dilakukan
  * pemanggil setelah commit supaya kegagalan SMTP tidak membatalkan keputusan.
  *
- * @return array{id_kecocokan:int,id_notifikasi:?int,sudah_terkirim:bool}
+ * @return array{id_kecocokan:int,perlu_email:bool,sudah_terkirim:bool}
  */
 function simpan_keputusan_kecocokan(
     PDO $pdo,
@@ -163,7 +140,7 @@ function simpan_keputusan_kecocokan(
         }
 
         $cariKecocokan = $pdo->prepare(
-            'SELECT id_kecocokan
+            'SELECT id_kecocokan, status_kirim
              FROM kecocokan
              WHERE id_pengumuman_hilang = :id_hilang
                AND id_pengumuman_temuan = :id_temuan
@@ -173,10 +150,7 @@ function simpan_keputusan_kecocokan(
             'id_hilang' => $idHilang,
             'id_temuan' => $idTemuan,
         ]);
-        $idKecocokanLama = $cariKecocokan->fetchColumn();
-
-        $idNotifikasi = null;
-        $sudahTerkirim = false;
+        $kecocokanLama = $cariKecocokan->fetch(PDO::FETCH_ASSOC);
 
         if ($keputusan === 'cocok') {
             if (
@@ -198,7 +172,10 @@ function simpan_keputusan_kecocokan(
             }
         }
 
-        if ($idKecocokanLama === false) {
+        $sudahTerkirim = $kecocokanLama !== false
+            && $kecocokanLama['status_kirim'] === 'terkirim';
+
+        if ($kecocokanLama === false) {
             // Skor hanya disimpan sebagai catatan; nilainya dihitung view.
             $skorStatement = $pdo->prepare(
                 'SELECT skor_kandidat
@@ -221,7 +198,9 @@ function simpan_keputusan_kecocokan(
                     status_kecocokan,
                     id_peninjau,
                     catatan_admin,
-                    ditinjau_pada
+                    ditinjau_pada,
+                    email_tujuan,
+                    status_kirim
                  ) VALUES (
                     :id_hilang,
                     :id_temuan,
@@ -229,7 +208,9 @@ function simpan_keputusan_kecocokan(
                     :status,
                     :id_peninjau,
                     :catatan,
-                    NOW()
+                    NOW(),
+                    :email_tujuan,
+                    :status_kirim
                  )
                  RETURNING id_kecocokan'
             );
@@ -240,104 +221,57 @@ function simpan_keputusan_kecocokan(
                 'status' => $statusBaru,
                 'id_peninjau' => $idAdmin,
                 'catatan' => $catatan !== '' ? $catatan : $catatanBawaan,
+                'email_tujuan' => $keputusan === 'cocok' ? $pasangan['email_kontak'] : null,
+                'status_kirim' => $keputusan === 'cocok' ? 'menunggu' : null,
             ]);
             $idKecocokan = (int) $insert->fetchColumn();
         } else {
-            $idKecocokan = (int) $idKecocokanLama;
+            $idKecocokan = (int) $kecocokanLama['id_kecocokan'];
 
-            $update = $pdo->prepare(
-                'UPDATE kecocokan
-                 SET status_kecocokan = :status,
-                     id_peninjau = :id_peninjau,
-                     catatan_admin = :catatan,
-                     ditinjau_pada = NOW()
-                 WHERE id_kecocokan = :id_kecocokan'
-            );
-            $update->execute([
-                'status' => $statusBaru,
-                'id_peninjau' => $idAdmin,
-                'catatan' => $catatan !== '' ? $catatan : $catatanBawaan,
-                'id_kecocokan' => $idKecocokan,
-            ]);
-        }
-
-        if ($keputusan === 'cocok') {
-            $notifikasi = susun_notifikasi_kecocokan($pasangan);
-
-            $insertNotifikasi = $pdo->prepare(
-                "INSERT INTO notifikasi_email (
-                    id_kecocokan,
-                    id_penerima,
-                    jenis_notifikasi,
-                    email_tujuan,
-                    subjek,
-                    isi_email,
-                    status_kirim
-                 ) VALUES (
-                    :id_kecocokan,
-                    :id_penerima,
-                    'kemungkinan_barang_ditemukan',
-                    :email_tujuan,
-                    :subjek,
-                    :isi_email,
-                    'menunggu'
-                 )
-                 ON CONFLICT (id_kecocokan, id_penerima, jenis_notifikasi)
-                 DO NOTHING
-                 RETURNING id_notifikasi"
-            );
-            $insertNotifikasi->execute([
-                'id_kecocokan' => $idKecocokan,
-                'id_penerima' => (int) $pasangan['id_pemilik_hilang'],
-                'email_tujuan' => $pasangan['email_kontak'],
-                'subjek' => $notifikasi['subjek'],
-                'isi_email' => $notifikasi['isi'],
-            ]);
-            $idNotifikasiBaru = $insertNotifikasi->fetchColumn();
-
-            if ($idNotifikasiBaru === false) {
-                // Baris sudah ada: pakai ulang, dan segarkan alamat/isi email
-                // kalau pelapor sudah memperbaiki email kontaknya.
-                $cariNotifikasi = $pdo->prepare(
-                    "SELECT id_notifikasi, status_kirim
-                     FROM notifikasi_email
-                     WHERE id_kecocokan = :id_kecocokan
-                       AND id_penerima = :id_penerima
-                       AND jenis_notifikasi = 'kemungkinan_barang_ditemukan'
-                     FOR UPDATE"
+            if ($keputusan === 'cocok') {
+                // Email yang sudah terkirim tidak boleh kembali ke antrean;
+                // selain itu alamat disegarkan dari laporan terbaru.
+                $update = $pdo->prepare(
+                    "UPDATE kecocokan
+                     SET status_kecocokan = :status,
+                         id_peninjau = :id_peninjau,
+                         catatan_admin = :catatan,
+                         ditinjau_pada = NOW(),
+                         email_tujuan = :email_tujuan,
+                         status_kirim = CASE
+                             WHEN status_kirim = 'terkirim' THEN 'terkirim'
+                             ELSE 'menunggu'
+                         END,
+                         error_terakhir = CASE
+                             WHEN status_kirim = 'terkirim' THEN error_terakhir
+                             ELSE NULL
+                         END
+                     WHERE id_kecocokan = :id_kecocokan"
                 );
-                $cariNotifikasi->execute([
+                $update->execute([
+                    'status' => $statusBaru,
+                    'id_peninjau' => $idAdmin,
+                    'catatan' => $catatan !== '' ? $catatan : $catatanBawaan,
+                    'email_tujuan' => $pasangan['email_kontak'],
                     'id_kecocokan' => $idKecocokan,
-                    'id_penerima' => (int) $pasangan['id_pemilik_hilang'],
                 ]);
-                $notifikasiLama = $cariNotifikasi->fetch(PDO::FETCH_ASSOC);
-
-                if ($notifikasiLama === false) {
-                    throw new UserVisibleException(
-                        'Notifikasi email tidak dapat disiapkan untuk pasangan ini.'
-                    );
-                }
-
-                $idNotifikasi = (int) $notifikasiLama['id_notifikasi'];
-                $sudahTerkirim = $notifikasiLama['status_kirim'] === 'terkirim';
-
-                if (!$sudahTerkirim) {
-                    $segarkan = $pdo->prepare(
-                        'UPDATE notifikasi_email
-                         SET email_tujuan = :email_tujuan,
-                             subjek = :subjek,
-                             isi_email = :isi_email
-                         WHERE id_notifikasi = :id_notifikasi'
-                    );
-                    $segarkan->execute([
-                        'email_tujuan' => $pasangan['email_kontak'],
-                        'subjek' => $notifikasi['subjek'],
-                        'isi_email' => $notifikasi['isi'],
-                        'id_notifikasi' => $idNotifikasi,
-                    ]);
-                }
             } else {
-                $idNotifikasi = (int) $idNotifikasiBaru;
+                // Sama seperti sebelumnya: keputusan tidak cocok tidak menyentuh
+                // status pengiriman yang sudah ada.
+                $update = $pdo->prepare(
+                    'UPDATE kecocokan
+                     SET status_kecocokan = :status,
+                         id_peninjau = :id_peninjau,
+                         catatan_admin = :catatan,
+                         ditinjau_pada = NOW()
+                     WHERE id_kecocokan = :id_kecocokan'
+                );
+                $update->execute([
+                    'status' => $statusBaru,
+                    'id_peninjau' => $idAdmin,
+                    'catatan' => $catatan !== '' ? $catatan : $catatanBawaan,
+                    'id_kecocokan' => $idKecocokan,
+                ]);
             }
         }
 
@@ -345,7 +279,7 @@ function simpan_keputusan_kecocokan(
 
         return [
             'id_kecocokan' => $idKecocokan,
-            'id_notifikasi' => $idNotifikasi,
+            'perlu_email' => $keputusan === 'cocok',
             'sudah_terkirim' => $sudahTerkirim,
         ];
     } catch (Throwable $error) {

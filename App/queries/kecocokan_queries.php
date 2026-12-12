@@ -6,7 +6,7 @@ require_once dirname(__DIR__) . '/config/database.php';
 
 /**
  * App/queries/kecocokan_queries.php
- * Query halaman Kecocokan dan Log Email admin.
+ * Query halaman Kecocokan admin (kandidat, pasangan ditinjau, status email).
  *
  * Aturan kandidat (kategori sama, selisih tanggal maksimal 30 hari, pelapor
  * berbeda, kedua laporan sudah disetujui, dan belum pernah ditinjau) ada di
@@ -73,9 +73,15 @@ function get_kecocokan_ditinjau(PDO $pdo, int $batas = 100): array
             k.catatan_admin,
             k.skor_kecocokan,
             k.ditinjau_pada,
+            k.email_tujuan,
+            k.status_kirim,
+            k.jumlah_percobaan,
+            k.error_terakhir,
+            k.terkirim_pada,
             h.judul AS judul_laporan_hilang,
             t.judul AS judul_laporan_temuan,
-            u.nama AS nama_peninjau
+            u.nama AS nama_peninjau,
+            p.nama AS nama_penerima
 
         FROM kecocokan AS k
 
@@ -88,6 +94,9 @@ function get_kecocokan_ditinjau(PDO $pdo, int $batas = 100): array
         LEFT JOIN pengguna AS u
             ON u.id_pengguna = k.id_peninjau
 
+        INNER JOIN pengguna AS p
+            ON p.id_pengguna = h.id_pengguna
+
         ORDER BY k.ditinjau_pada DESC NULLS LAST, k.id_kecocokan DESC
 
         LIMIT :batas
@@ -98,63 +107,4 @@ function get_kecocokan_ditinjau(PDO $pdo, int $batas = 100): array
     $statement->execute();
 
     return $statement->fetchAll(PDO::FETCH_ASSOC);
-}
-
-/** Antrean email kecocokan, terbaru di atas. */
-function get_notifikasi_email_terbaru(PDO $pdo, int $batas = 100): array
-{
-    $sql = <<<'SQL'
-        SELECT
-            n.id_notifikasi,
-            n.email_tujuan,
-            n.subjek,
-            n.status_kirim,
-            n.jumlah_percobaan,
-            n.error_terakhir,
-            n.dibuat_pada,
-            n.terkirim_pada,
-            u.nama AS nama_penerima,
-            h.judul AS judul_laporan_hilang,
-            t.judul AS judul_laporan_temuan
-
-        FROM notifikasi_email AS n
-
-        INNER JOIN pengguna AS u
-            ON u.id_pengguna = n.id_penerima
-
-        INNER JOIN kecocokan AS k
-            ON k.id_kecocokan = n.id_kecocokan
-
-        INNER JOIN pengumuman AS h
-            ON h.id_pengumuman = k.id_pengumuman_hilang
-
-        INNER JOIN pengumuman AS t
-            ON t.id_pengumuman = k.id_pengumuman_temuan
-
-        ORDER BY n.dibuat_pada DESC
-
-        LIMIT :batas
-        SQL;
-
-    $statement = $pdo->prepare($sql);
-    $statement->bindValue(':batas', max(1, $batas), PDO::PARAM_INT);
-    $statement->execute();
-
-    return $statement->fetchAll(PDO::FETCH_ASSOC);
-}
-
-/**
- * Jumlah email yang masih perlu dikirim: menunggu, atau gagal dengan
- * percobaan di bawah 5 kali. Dipakai halaman Kecocokan dan Log Email.
- */
-function hitung_notifikasi_perlu_kirim(PDO $pdo): int
-{
-    $sql = <<<'SQL'
-        SELECT COUNT(*)
-        FROM notifikasi_email
-        WHERE status_kirim = 'menunggu'
-           OR (status_kirim = 'gagal' AND jumlah_percobaan < 5)
-        SQL;
-
-    return (int) $pdo->query($sql)->fetchColumn();
 }

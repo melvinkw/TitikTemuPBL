@@ -4,14 +4,16 @@ declare(strict_types=1);
 
 /**
  * App/services/mail_service.php
- * Pengiriman email notifikasi lewat SMTP memakai PHPMailer.
+ * Pengiriman email notifikasi kecocokan lewat SMTP memakai PHPMailer.
  *
  * Konfigurasi dibaca dari .env (pola yang sama dengan App/config/database.php):
  *   MAIL_HOST, MAIL_PORT, MAIL_USERNAME, MAIL_PASSWORD,
  *   MAIL_ENCRYPTION (tls|ssl|none), MAIL_FROM_ADDRESS, MAIL_FROM_NAME, MAIL_TIMEOUT
  *
- * Hasil setiap percobaan ditulis ke tabel notifikasi_email supaya admin bisa
- * mencoba ulang dari halaman Log Email tanpa kehilangan keputusan kecocokan.
+ * Status setiap percobaan ditulis pada baris kecocokan (migration 008):
+ * satu keputusan admin = satu email ke pemilik laporan kehilangan. Subjek dan
+ * isi email tidak disimpan; keduanya dibangun ulang dari judul kedua laporan
+ * setiap kali dikirim, jadi kirim ulang selalu memakai judul terbaru.
  */
 
 /** Membaca konfigurasi SMTP dari .env beserta tanda kelengkapannya. */
@@ -75,35 +77,74 @@ function email_kontak_dapat_dikirim(?string $email): bool
 }
 
 /**
- * Mengirim satu baris notifikasi_email.
+ * Subjek dan isi email pemberitahuan kecocokan.
+ * Email menyebut kemungkinan, bukan kepastian kepemilikan.
+ *
+ * @return array{subjek:string,isi:string}
+ */
+function susun_notifikasi_kecocokan(array $pasangan): array
+{
+    $judulHilang = trim((string) ($pasangan['judul_laporan_hilang'] ?? ''));
+    $judulTemuan = trim((string) ($pasangan['judul_laporan_temuan'] ?? ''));
+
+    $subjek = 'TitikTemu: ada barang temuan yang mungkin sesuai dengan laporan Anda';
+
+    $isi = "Halo,\n\n"
+        . "Admin TitikTemu menemukan laporan barang temuan yang mungkin sesuai "
+        . "dengan laporan kehilangan Anda.\n\n"
+        . "Laporan kehilangan: {$judulHilang}\n"
+        . "Laporan barang temuan: {$judulTemuan}\n\n"
+        . "Ini baru kemungkinan kecocokan, bukan konfirmasi bahwa barang tersebut "
+        . "pasti milik Anda. Silakan login ke TitikTemu dan ikuti proses verifikasi "
+        . "oleh petugas. Jangan membagikan password atau kode rahasia melalui email.\n\n"
+        . "Salam,\nTim TitikTemu Polinema";
+
+    return ['subjek' => $subjek, 'isi' => $isi];
+}
+
+/**
+ * Mengirim email untuk satu baris kecocokan.
  *
  * @return array{ok:bool,message:string}
  */
-function send_notification_email(PDO $pdo, int $idNotifikasi): array
+function send_notification_email(PDO $pdo, int $idKecocokan): array
 {
-    if ($idNotifikasi < 1) {
-        return ['ok' => false, 'message' => 'Notifikasi email tidak valid.'];
+    if ($idKecocokan < 1) {
+        return ['ok' => false, 'message' => 'Pasangan kecocokan tidak valid.'];
     }
 
     $cari = $pdo->prepare(
-        'SELECT id_notifikasi, email_tujuan, subjek, isi_email, status_kirim,
-                jumlah_percobaan
-         FROM notifikasi_email
-         WHERE id_notifikasi = :id'
+        'SELECT k.id_kecocokan, k.email_tujuan, k.status_kirim, k.jumlah_percobaan,
+                h.judul AS judul_laporan_hilang,
+                t.judul AS judul_laporan_temuan
+         FROM kecocokan AS k
+         INNER JOIN pengumuman AS h
+             ON h.id_pengumuman = k.id_pengumuman_hilang
+         INNER JOIN pengumuman AS t
+             ON t.id_pengumuman = k.id_pengumuman_temuan
+         WHERE k.id_kecocokan = :id'
     );
-    $cari->execute(['id' => $idNotifikasi]);
-    $notifikasi = $cari->fetch(PDO::FETCH_ASSOC);
+    $cari->execute(['id' => $idKecocokan]);
+    $kecocokan = $cari->fetch(PDO::FETCH_ASSOC);
 
-    if ($notifikasi === false) {
-        return ['ok' => false, 'message' => 'Notifikasi email tidak ditemukan.'];
+    if ($kecocokan === false) {
+        return ['ok' => false, 'message' => 'Pasangan kecocokan tidak ditemukan.'];
     }
 
-    if ($notifikasi['status_kirim'] === 'terkirim') {
+    if ($kecocokan['status_kirim'] === null) {
+        return [
+            'ok' => false,
+            'message' => 'Pasangan ini tidak ditandai cocok, jadi tidak ada email '
+                . 'yang perlu dikirim.',
+        ];
+    }
+
+    if ($kecocokan['status_kirim'] === 'terkirim') {
         return ['ok' => true, 'message' => 'Email sudah pernah terkirim.'];
     }
 
     // Batas yang sama dengan antrean CLI dan hitungan "perlu dikirim".
-    if ((int) $notifikasi['jumlah_percobaan'] >= 5) {
+    if ((int) $kecocokan['jumlah_percobaan'] >= 5) {
         return [
             'ok' => false,
             'message' => 'Email ini sudah gagal 5 kali. Periksa konfigurasi SMTP '
@@ -111,21 +152,21 @@ function send_notification_email(PDO $pdo, int $idNotifikasi): array
         ];
     }
 
-    $catatGagal = static function (string $pesan) use ($pdo, $idNotifikasi): void {
+    $catatGagal = static function (string $pesan) use ($pdo, $idKecocokan): void {
         $update = $pdo->prepare(
-            "UPDATE notifikasi_email
+            "UPDATE kecocokan
              SET status_kirim = 'gagal',
                  jumlah_percobaan = jumlah_percobaan + 1,
                  error_terakhir = :error
-             WHERE id_notifikasi = :id"
+             WHERE id_kecocokan = :id"
         );
         $update->execute([
             'error' => substr($pesan, 0, 1500),
-            'id' => $idNotifikasi,
+            'id' => $idKecocokan,
         ]);
     };
 
-    if (!email_kontak_dapat_dikirim($notifikasi['email_tujuan'])) {
+    if (!email_kontak_dapat_dikirim($kecocokan['email_tujuan'])) {
         $pesan = 'Alamat email kosong, tidak valid, atau masih placeholder. '
             . 'Perbarui email kontak laporan sebelum mengirim.';
         $catatGagal($pesan);
@@ -159,6 +200,8 @@ function send_notification_email(PDO $pdo, int $idNotifikasi): array
             );
         }
 
+        $notifikasi = susun_notifikasi_kecocokan($kecocokan);
+
         $mail = new \PHPMailer\PHPMailer\PHPMailer(true);
         $mail->isSMTP();
         $mail->Host = $config['host'];
@@ -179,29 +222,29 @@ function send_notification_email(PDO $pdo, int $idNotifikasi): array
 
         $mail->CharSet = 'UTF-8';
         $mail->setFrom($config['from_address'], $config['from_name']);
-        $mail->addAddress($notifikasi['email_tujuan']);
+        $mail->addAddress($kecocokan['email_tujuan']);
         $mail->Subject = $notifikasi['subjek'];
-        $mail->Body = $notifikasi['isi_email'];
+        $mail->Body = $notifikasi['isi'];
         $mail->isHTML(false);
         $mail->send();
 
         $update = $pdo->prepare(
-            "UPDATE notifikasi_email
+            "UPDATE kecocokan
              SET status_kirim = 'terkirim',
                  jumlah_percobaan = jumlah_percobaan + 1,
                  error_terakhir = NULL,
                  terkirim_pada = NOW()
-             WHERE id_notifikasi = :id"
+             WHERE id_kecocokan = :id"
         );
-        $update->execute(['id' => $idNotifikasi]);
+        $update->execute(['id' => $idKecocokan]);
 
         return [
             'ok' => true,
-            'message' => 'Email berhasil dikirim ke ' . $notifikasi['email_tujuan'] . '.',
+            'message' => 'Email berhasil dikirim ke ' . $kecocokan['email_tujuan'] . '.',
         ];
     } catch (Throwable $error) {
         error_log(
-            '[TitikTemu] Email notifikasi #' . $idNotifikasi . ' gagal: '
+            '[TitikTemu] Email kecocokan #' . $idKecocokan . ' gagal: '
                 . $error->getMessage()
         );
 
@@ -210,7 +253,8 @@ function send_notification_email(PDO $pdo, int $idNotifikasi): array
         return [
             'ok' => false,
             'message' => 'Kecocokan tersimpan, tetapi email gagal dikirim. '
-                . 'Periksa konfigurasi SMTP lalu coba lagi dari halaman Log Email.',
+                . 'Periksa konfigurasi SMTP lalu coba lagi lewat tombol Detail '
+                . 'di halaman Kecocokan.',
         ];
     }
 }
