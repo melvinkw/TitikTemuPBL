@@ -189,7 +189,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                             </p>
 
                             <h2 class="font-display text-2xl font-bold sm:text-3xl">
-                                Pengaturan Akun Petugas
+                                Masuk ke Akunmu
                             </h2>
 
                             <p class="text-xs leading-relaxed text-tt-navy/80 sm:text-sm">
