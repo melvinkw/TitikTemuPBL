@@ -153,8 +153,10 @@ if (in_array($lama('jenis'), ['hilang', 'temuan'], true)) {
             <div class="min-w-0">
                 <label for="tanggal-kejadian" class="block font-display text-base font-semibold">Tanggal dan waktu kejadian*</label>
                 <div class="relative mt-2">
-                    <!-- Ikon kalender bawaan browser dibuat transparan, posisinya tetap di kanan
-                         sehingga saat ikon Figma di atasnya diklik, pemilih tanggal tetap terbuka -->
+                    <!-- Ikon kalender bawaan browser dibuat transparan dan diganti ikon Figma.
+                         Klik di mana pun pada kolom ini membuka pemilih tanggal lewat showPicker()
+                         (lihat script di bawah), karena ikon bawaan yang transparan tidak sejajar
+                         dengan ikon Figma sehingga sulit diklik. -->
                     <input
                         type="datetime-local"
                         id="tanggal-kejadian"
@@ -375,6 +377,22 @@ if (in_array($lama('jenis'), ['hilang', 'temuan'], true)) {
         if (tanggalInput) {
             tanggalInput.addEventListener('focus', setBatasTanggal);
             tanggalInput.addEventListener('change', cekTanggal);
+
+            // Klik di bagian mana pun (teks, area kosong, atau ikon kalender) langsung
+            // membuka pemilih tanggal & waktu. Browser lama tanpa showPicker() tetap
+            // memakai cara bawaannya.
+            tanggalInput.addEventListener('click', function() {
+                if (typeof tanggalInput.showPicker !== 'function') {
+                    return;
+                }
+
+                try {
+                    setBatasTanggal();
+                    tanggalInput.showPicker();
+                } catch (error) {
+                    // Pemilih sudah terbuka atau browser menolak; biarkan perilaku bawaan.
+                }
+            });
         }
 
         // Cegah laporan terkirim dobel karena tombol ditekan berkali-kali.
