@@ -5,9 +5,10 @@ declare(strict_types=1);
 /**
  * Menambahkan satu laporan kehilangan/penemuan ke tabel pengumuman.
  *
- * Status awal default 'menunggu' karena laporan mahasiswa harus diverifikasi
- * petugas. Laporan yang dibuat petugas sendiri boleh langsung terbit dengan
- * mengisi 'status' => 'aktif'/'tersedia' beserta data verifikatornya.
+ * Status awal default 'menunggu' karena setiap laporan, termasuk yang dibuat
+ * petugas, harus diverifikasi petugas/admin lain. Parameter 'status' tetap bisa
+ * diisi 'aktif'/'tersedia' untuk seed atau perbaikan data manual, dengan syarat
+ * verifikatornya berperan petugas/admin (dijaga trigger fn_validasi_staff_laporan).
  *
  * @return int ID pengumuman yang baru dibuat.
  */

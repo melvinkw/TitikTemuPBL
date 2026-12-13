@@ -149,21 +149,20 @@ function normalize_report_uploads(?array $fileBag): array
  * 1. Validasi input dan file.
  * 2. Mulai transaksi PostgreSQL.
  * 3. Pastikan kategori/pos masih aktif.
- * 4. Simpan pengumuman (status 'menunggu', atau langsung terbit bila
- *    $langsungTerbit true: 'aktif' untuk hilang, 'tersedia' untuk temuan).
+ * 4. Simpan pengumuman (status 'menunggu').
  * 5. Unggah foto ke bucket private laporan-pending.
  * 6. Simpan metadata foto dan riwayat status.
  * 7. Commit transaksi.
  *
- * $langsungTerbit dipakai halaman petugas: laporan yang diunggah satpam
- * sendiri tidak perlu antre verifikasi, jadi langsung tampil di daftar barang
- * dengan verifikator = pembuat laporan.
+ * Semua laporan baru masuk antrean 'menunggu', termasuk yang dibuat petugas:
+ * laporan harus diverifikasi pengguna lain (dua tahap), sehingga petugas tidak
+ * bisa langsung menerbitkan laporannya sendiri.
  *
  * Jika proses database gagal setelah file terunggah, objek Storage dihapus kembali.
  *
  * @return int ID laporan yang berhasil dibuat.
  */
-function submit_pengumuman_report(int $idPengguna, array $post, array $files, bool $langsungTerbit = false): int
+function submit_pengumuman_report(int $idPengguna, array $post, array $files): int
 {
     if ($idPengguna < 1) {
         throw new UserVisibleException('Sesi pengguna tidak valid. Silakan login kembali.');
@@ -186,13 +185,7 @@ function submit_pengumuman_report(int $idPengguna, array $post, array $files, bo
         throw new UserVisibleException('Nama barang wajib diisi dan maksimal 150 karakter.');
     }
 
-    if (
-        $emailKontak === ''
-        || text_length($emailKontak) > 254
-        || filter_var($emailKontak, FILTER_VALIDATE_EMAIL) === false
-    ) {
-        throw new UserVisibleException('Masukkan alamat email kontak yang valid.');
-    }
+    $emailKontak = validasi_email_kontak($emailKontak);
 
     if ($deskripsi === '' || text_length($deskripsi) > TITIKTEMU_MAX_REPORT_DESCRIPTION_LENGTH) {
         throw new UserVisibleException('Deskripsi wajib diisi dan maksimal 5.000 karakter.');
@@ -216,14 +209,8 @@ function submit_pengumuman_report(int $idPengguna, array $post, array $files, bo
         throw new UserVisibleException('Foto wajib diunggah untuk laporan barang temuan.');
     }
 
-    // Laporan petugas langsung terbit; laporan mahasiswa menunggu verifikasi.
-    if ($langsungTerbit) {
-        $statusAwal = $jenis === 'temuan' ? 'tersedia' : 'aktif';
-        $catatanAwal = 'Laporan dibuat oleh petugas dan langsung diterbitkan.';
-    } else {
-        $statusAwal = 'menunggu';
-        $catatanAwal = 'Laporan dibuat dan menunggu verifikasi petugas.';
-    }
+    $statusAwal = 'menunggu';
+    $catatanAwal = 'Laporan dibuat dan menunggu verifikasi petugas.';
 
     $pdo = db();
     $uploadedPaths = [];
@@ -260,9 +247,9 @@ function submit_pengumuman_report(int $idPengguna, array $post, array $files, bo
             'lokasi_kejadian' => $lokasiKejadian,
             'tanggal_waktu_kejadian' => $tanggalWaktu,
             'status' => $statusAwal,
-            'id_verifikator' => $langsungTerbit ? $idPengguna : null,
-            'tanggal_verifikasi' => $langsungTerbit ? date('Y-m-d H:i:sP') : null,
-            'catatan_verifikasi' => $langsungTerbit ? 'Diterbitkan langsung oleh petugas.' : null,
+            'id_verifikator' => null,
+            'tanggal_verifikasi' => null,
+            'catatan_verifikasi' => null,
         ]);
 
         if ($photoFiles !== []) {
@@ -318,6 +305,236 @@ function submit_pengumuman_report(int $idPengguna, array $post, array $files, bo
                     . '; jumlah file: ' . count($uploadedPaths)
                 );
             }
+        }
+
+        throw $error;
+    }
+}
+
+/**
+ * Validasi format email kontak. Aturannya sama dengan constraint
+ * chk_email_kontak_format supaya pesan ke pengguna muncul sebelum database
+ * menolak dengan error mentah.
+ */
+function validasi_email_kontak(string $email): string
+{
+    $email = trim($email);
+
+    if (
+        $email === ''
+        || strlen($email) > 254
+        || preg_match('/^[A-Z0-9._%+\-]+@[A-Z0-9.\-]+\.[A-Z]{2,}$/i', $email) !== 1
+    ) {
+        throw new UserVisibleException(
+            'Masukkan alamat email kontak yang valid, misalnya nama@domain.com.'
+        );
+    }
+
+    return $email;
+}
+
+/**
+ * Mengunci satu laporan milik pengguna tertentu untuk diubah.
+ * Dipakai aksi tutup, ajukan ulang, dan ubah email kontak.
+ *
+ * @return array{id_pengumuman:int,jenis:string,status:string,email_kontak:string}
+ */
+function kunci_laporan_milik(PDO $pdo, int $idPengumuman, int $idPengguna): array
+{
+    $statement = $pdo->prepare(
+        'SELECT id_pengumuman, jenis, status, email_kontak
+         FROM pengumuman
+         WHERE id_pengumuman = :id AND id_pengguna = :pengguna
+         FOR UPDATE'
+    );
+    $statement->execute([
+        'id' => $idPengumuman,
+        'pengguna' => $idPengguna,
+    ]);
+    $laporan = $statement->fetch(PDO::FETCH_ASSOC);
+
+    if (!is_array($laporan)) {
+        throw new UserVisibleException('Laporan tidak ditemukan atau bukan milik Anda.');
+    }
+
+    return $laporan;
+}
+
+/** Mencatat perubahan status laporan ke riwayat. */
+function catat_riwayat_status(
+    PDO $pdo,
+    int $idPengumuman,
+    ?string $statusSebelumnya,
+    string $statusBaru,
+    int $idPengubah,
+    string $catatan
+): void {
+    $statement = $pdo->prepare(
+        'INSERT INTO riwayat_status_pengumuman (
+            id_pengumuman, status_sebelumnya, status_baru, id_pengubah, catatan
+         ) VALUES (:id, :lama, :baru, :pengubah, :catatan)'
+    );
+    $statement->execute([
+        'id' => $idPengumuman,
+        'lama' => $statusSebelumnya,
+        'baru' => $statusBaru,
+        'pengubah' => $idPengubah,
+        'catatan' => $catatan,
+    ]);
+}
+
+/**
+ * Pelapor menandai barang hilangnya sudah ditemukan.
+ * Laporan hilang yang aktif berubah menjadi ditutup, sehingga hilang dari
+ * daftar publik dan dari kandidat kecocokan.
+ */
+function tutup_laporan_hilang(
+    PDO $pdo,
+    int $idPengumuman,
+    int $idPengguna,
+    ?string $catatan = null
+): void {
+    $catatan = $catatan !== null ? trim($catatan) : '';
+
+    if (text_length($catatan) > 500) {
+        throw new UserVisibleException('Catatan maksimal 500 karakter.');
+    }
+
+    try {
+        $pdo->beginTransaction();
+        $laporan = kunci_laporan_milik($pdo, $idPengumuman, $idPengguna);
+
+        if ($laporan['jenis'] !== 'hilang') {
+            throw new UserVisibleException('Hanya laporan kehilangan yang bisa ditandai sudah ditemukan.');
+        }
+
+        if ($laporan['status'] !== 'aktif') {
+            throw new UserVisibleException(
+                'Laporan ini tidak bisa ditutup karena statusnya sudah ' . $laporan['status'] . '.'
+            );
+        }
+
+        $update = $pdo->prepare(
+            "UPDATE pengumuman
+             SET status = 'ditutup', updated_at = NOW()
+             WHERE id_pengumuman = :id AND status = 'aktif'"
+        );
+        $update->execute(['id' => $idPengumuman]);
+
+        if ($update->rowCount() !== 1) {
+            throw new UserVisibleException('Status laporan berubah. Muat ulang halaman lalu coba lagi.');
+        }
+
+        catat_riwayat_status(
+            $pdo,
+            $idPengumuman,
+            'aktif',
+            'ditutup',
+            $idPengguna,
+            $catatan !== ''
+                ? $catatan
+                : 'Pelapor menandai barang sudah ditemukan.'
+        );
+
+        $pdo->commit();
+    } catch (Throwable $error) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+
+        throw $error;
+    }
+}
+
+/**
+ * Pelapor mengajukan ulang laporan yang ditolak.
+ * Laporan kembali ke antrean 'menunggu' dengan verifikator dan catatan
+ * penolakan dikosongkan, lalu diverifikasi ulang oleh petugas.
+ */
+function ajukan_ulang_laporan(PDO $pdo, int $idPengumuman, int $idPengguna): void
+{
+    try {
+        $pdo->beginTransaction();
+        $laporan = kunci_laporan_milik($pdo, $idPengumuman, $idPengguna);
+
+        if ($laporan['status'] !== 'ditolak') {
+            throw new UserVisibleException(
+                'Hanya laporan yang ditolak yang bisa diajukan ulang.'
+            );
+        }
+
+        $update = $pdo->prepare(
+            "UPDATE pengumuman
+             SET status = 'menunggu',
+                 id_verifikator = NULL,
+                 catatan_verifikasi = NULL,
+                 tanggal_verifikasi = NULL,
+                 updated_at = NOW()
+             WHERE id_pengumuman = :id AND status = 'ditolak'"
+        );
+        $update->execute(['id' => $idPengumuman]);
+
+        if ($update->rowCount() !== 1) {
+            throw new UserVisibleException('Status laporan berubah. Muat ulang halaman lalu coba lagi.');
+        }
+
+        catat_riwayat_status(
+            $pdo,
+            $idPengumuman,
+            'ditolak',
+            'menunggu',
+            $idPengguna,
+            'Laporan diajukan ulang oleh pelapor.'
+        );
+
+        $pdo->commit();
+    } catch (Throwable $error) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+
+        throw $error;
+    }
+}
+
+/**
+ * Pelapor memperbarui email kontak laporannya.
+ * Email ini yang dipakai saat admin mengirim notifikasi kecocokan, jadi
+ * alamat placeholder bisa diperbaiki tanpa membuat laporan baru.
+ *
+ * @return string Email lama sebelum diperbarui.
+ */
+function perbarui_email_kontak_laporan(
+    PDO $pdo,
+    int $idPengumuman,
+    int $idPengguna,
+    string $emailBaru
+): string {
+    $emailBaru = validasi_email_kontak($emailBaru);
+
+    try {
+        $pdo->beginTransaction();
+        $laporan = kunci_laporan_milik($pdo, $idPengumuman, $idPengguna);
+        $emailLama = (string) $laporan['email_kontak'];
+
+        if ($emailLama !== $emailBaru) {
+            $update = $pdo->prepare(
+                'UPDATE pengumuman
+                 SET email_kontak = :email, updated_at = NOW()
+                 WHERE id_pengumuman = :id'
+            );
+            $update->execute([
+                'email' => $emailBaru,
+                'id' => $idPengumuman,
+            ]);
+        }
+
+        $pdo->commit();
+
+        return $emailLama;
+    } catch (Throwable $error) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
         }
 
         throw $error;

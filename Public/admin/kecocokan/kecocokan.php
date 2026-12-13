@@ -382,8 +382,9 @@ require_once APP_ROOT . '/App/views/components/admin/navbar.php';
                             default => null,
                         };
                         $percobaanEmail = (int) $pasangan['jumlah_percobaan'];
-                        $bolehKirimUlang = $statusEmail === 'menunggu'
-                            || ($statusEmail === 'gagal' && $percobaanEmail < 5);
+                        // Tidak ada batas percobaan: admin memutuskan sendiri
+                        // kapan berhenti mencoba. Setiap percobaan tetap dicatat.
+                        $bolehKirimUlang = $statusEmail !== null;
                         ?>
                         <tr>
                             <td><?= h($pasangan['judul_laporan_hilang']) ?></td>

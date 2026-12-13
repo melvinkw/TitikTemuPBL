@@ -21,7 +21,7 @@ $jenisLaporan = $jenisLaporan ?? 'hilang';
 $linkTutup    = $linkTutup ?? '#';
 
 // Halaman boleh menimpa tujuan form dan teksnya. Dipakai halaman petugas:
-// laporan yang dibuat satpam langsung terbit, tanpa antrean verifikasi.
+// laporan buatan petugas juga masuk antrean verifikasi (diperiksa petugas lain).
 $formAction   = $formAction ?? base_url('mahasiswa/laporan/simpan.php');
 $judulModal   = $judulModal ?? 'Laporan Kehilangan / Penemuan Barang';
 $teksInfo     = $teksInfo ?? 'Isi data barang selengkap mungkin. Laporan akan diperiksa petugas sebelum ditampilkan di daftar barang.';
@@ -89,24 +89,29 @@ if (in_array($lama('jenis'), ['hilang', 'temuan'], true)) {
             Kategori barang*
         </label>
 
-        <div class="relative mt-2">
-            <select
-                name="id_kategori"
-                required
-                class="h-12 w-full appearance-none rounded-[10px] border border-tt-outline bg-white px-3 pr-12 text-sm">
-                <option value="">Pilih Kategori</option>
+        <div class="mt-2">
+            <!-- Select ini diubah jadi combobox (bisa diketik) oleh
+                 Public/assets/js/searchable-select.js. Tanpa JS tetap select biasa. -->
+            <div class="relative">
+                <select
+                    name="id_kategori"
+                    id="kategori"
+                    required
+                    class="h-12 w-full appearance-none rounded-[10px] border border-tt-outline bg-white px-3 pr-12 text-sm">
+                    <option value="">Pilih Kategori</option>
 
-                <?php foreach ($kategoriAktif as $kategori): ?>
-                    <option value="<?= (int) $kategori['id_kategori'] ?>" <?= $lama('id_kategori') === (string) $kategori['id_kategori'] ? 'selected' : '' ?>>
-                        <?= h($kategori['nama_kategori']) ?>
-                    </option>
-                <?php endforeach; ?>
-            </select>
+                    <?php foreach ($kategoriAktif as $kategori): ?>
+                        <option value="<?= (int) $kategori['id_kategori'] ?>" <?= $lama('id_kategori') === (string) $kategori['id_kategori'] ? 'selected' : '' ?>>
+                            <?= h($kategori['nama_kategori']) ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
 
-            <img
-                src="<?= h(base_url('assets/images/icon-chevron-down.svg')) ?>"
-                alt=""
-                class="pointer-events-none absolute right-3 top-3 h-6 w-6">
+                <img
+                    src="<?= h(base_url('assets/images/icon-chevron-down.svg')) ?>"
+                    alt=""
+                    class="pointer-events-none absolute right-3 top-3 h-6 w-6">
+            </div>
         </div>
 
         <!-- Nama barang & email -->
@@ -165,24 +170,27 @@ if (in_array($lama('jenis'), ['hilang', 'temuan'], true)) {
                     Lokasi kejadian*
                 </label>
 
-                <div class="relative mt-2">
-                    <select
-                        name="id_lokasi"
-                        required
-                        class="h-12 w-full appearance-none rounded-[10px] border border-tt-outline bg-white px-3 pr-12 text-sm">
-                        <option value="">Pilih Lokasi</option>
+                <div class="mt-2">
+                    <div class="relative">
+                        <select
+                            name="id_lokasi"
+                            id="lokasi"
+                            required
+                            class="h-12 w-full appearance-none rounded-[10px] border border-tt-outline bg-white px-3 pr-12 text-sm">
+                            <option value="">Pilih Lokasi</option>
 
-                        <?php foreach ($lokasiAktif as $lokasi): ?>
-                            <option value="<?= (int) $lokasi['id_lokasi'] ?>" <?= $lama('id_lokasi') === (string) $lokasi['id_lokasi'] ? 'selected' : '' ?>>
-                                <?= h($lokasi['nama_lokasi']) ?>
-                            </option>
-                        <?php endforeach; ?>
-                    </select>
+                            <?php foreach ($lokasiAktif as $lokasi): ?>
+                                <option value="<?= (int) $lokasi['id_lokasi'] ?>" <?= $lama('id_lokasi') === (string) $lokasi['id_lokasi'] ? 'selected' : '' ?>>
+                                    <?= h($lokasi['nama_lokasi']) ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
 
-                    <img
-                        src="<?= h(base_url('assets/images/icon-chevron-down.svg')) ?>"
-                        alt=""
-                        class="pointer-events-none absolute right-3 top-3 h-6 w-6">
+                        <img
+                            src="<?= h(base_url('assets/images/icon-chevron-down.svg')) ?>"
+                            alt=""
+                            class="pointer-events-none absolute right-3 top-3 h-6 w-6">
+                    </div>
                 </div>
             </div> <!-- Penutup kolom lokasi -->
         </div> <!-- Penutup grid tanggal dan lokasi -->

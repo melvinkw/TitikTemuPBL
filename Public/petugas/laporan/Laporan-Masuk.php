@@ -362,7 +362,8 @@ require_once APP_ROOT . '/App/views/components/petugas/navbar.php';
 
 <?php
 // Modal laporan dibuka lewat ?modal=hilang/?modal=temuan, sama seperti dashboard
-// mahasiswa. Bedanya laporan petugas langsung terbit tanpa antrean verifikasi.
+// mahasiswa. Laporan petugas juga lewat verifikasi, tetapi diverifikasi oleh
+// petugas/admin lain (bukan pembuatnya sendiri).
 if ($reportError === null && (isset($_GET['modal']) || isset($_GET['laporan']))) {
     $jenisDariUrl = $_GET['modal'] ?? $_GET['jenis'] ?? null;
 
@@ -373,7 +374,7 @@ if ($reportError === null && (isset($_GET['modal']) || isset($_GET['laporan'])))
     $kategoriAktif = $kategoriList;
     $linkTutup = base_url('petugas/laporan/Laporan-Masuk.php');
     $formAction = base_url('petugas/laporan/simpan.php');
-    $teksInfo = 'Laporan yang dibuat petugas langsung terbit di daftar barang tanpa menunggu verifikasi.';
+    $teksInfo = 'Laporan yang dibuat petugas tetap diperiksa petugas atau admin lain sebelum tampil di daftar barang.';
 
     require APP_ROOT . '/App/views/components/mahasiswa/modal/modal-laporan.php';
 }

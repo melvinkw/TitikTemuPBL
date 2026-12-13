@@ -32,6 +32,27 @@ $formatTanggal = static function ($tanggal): string {
     return format_date_time($tanggal === null ? null : (string) $tanggal);
 };
 
+/**
+ * Lama menunggu dalam hari sejak tanggal tertentu (0 kalau tidak valid).
+ * Dipakai penanda "lewat tenggat" pada antrean pengambilan.
+ */
+$hariSejak = static function ($tanggal): int {
+    if ($tanggal === null || (string) $tanggal === '') {
+        return 0;
+    }
+
+    $waktu = strtotime((string) $tanggal);
+
+    if ($waktu === false) {
+        return 0;
+    }
+
+    return max(0, (int) floor((time() - $waktu) / 86400));
+};
+
+// Batas wajar barang menunggu diambil sebelum ditandai lewat tenggat.
+const TITIKTEMU_BATAS_HARI_PENGAMBILAN = 14;
+
 $pageTitle = 'Penerimaan Barang';
 $menuAktif = 'penerimaan-barang';
 
@@ -57,17 +78,7 @@ require_once APP_ROOT . '/App/views/components/petugas/navbar.php';
         </p>
     </section>
 
-    <?php if ($pesan !== null): ?>
-        <div
-            role="status"
-            class="mb-6 rounded-xl border px-4 py-3 text-sm
-            <?= ($pesan['type'] ?? '') === 'success'
-                ? 'border-green-200 bg-green-50 text-green-800'
-                : 'border-red-200 bg-red-50 text-red-800' ?>"
-        >
-            <?= h($pesan['message'] ?? '') ?>
-        </div>
-    <?php endif; ?>
+    <?php require APP_ROOT . '/App/views/components/alert.php'; ?>
 
     <?php if ($error !== null): ?>
         <div role="alert" class="mb-6 rounded-xl bg-red-50 p-4 text-red-700">
@@ -102,6 +113,7 @@ require_once APP_ROOT . '/App/views/components/petugas/navbar.php';
                             <th class="px-5 py-3 font-semibold whitespace-nowrap">Penerima</th>
                             <th class="px-5 py-3 font-semibold whitespace-nowrap">Pos</th>
                             <th class="px-5 py-3 font-semibold whitespace-nowrap">Disetujui</th>
+                            <th class="px-5 py-3 font-semibold whitespace-nowrap">Lama Menunggu</th>
                             <th class="px-5 py-3 font-semibold whitespace-nowrap">Status</th>
                         </tr>
                     </thead>
@@ -111,7 +123,7 @@ require_once APP_ROOT . '/App/views/components/petugas/navbar.php';
                         <?php if ($queue === []): ?>
 
                             <tr>
-                                <td colspan="5" class="px-5 py-6 text-center text-slate-500">
+                                <td colspan="6" class="px-5 py-6 text-center text-slate-500">
                                     Belum ada barang yang menunggu diambil.
                                 </td>
                             </tr>
@@ -142,6 +154,16 @@ require_once APP_ROOT . '/App/views/components/petugas/navbar.php';
                                     </td>
                                     <td class="px-5 py-3 whitespace-nowrap">
                                         <?= h($formatTanggal($row['tanggal_verifikasi'])) ?>
+                                    </td>
+                                    <td class="px-5 py-3 whitespace-nowrap">
+                                        <?php $hariMenunggu = $hariSejak($row['tanggal_verifikasi']); ?>
+                                        <?php if ($hariMenunggu > TITIKTEMU_BATAS_HARI_PENGAMBILAN): ?>
+                                            <span class="rounded-full bg-red-100 px-2 py-1 text-xs font-semibold text-red-700">
+                                                <?= $hariMenunggu ?> hari · lewat tenggat
+                                            </span>
+                                        <?php else: ?>
+                                            <span class="text-xs text-slate-600"><?= $hariMenunggu ?> hari</span>
+                                        <?php endif; ?>
                                     </td>
                                     <td class="px-5 py-3 whitespace-nowrap">
                                         <span class="rounded-full bg-sky-100 px-2 py-1 text-xs font-semibold text-sky-700">

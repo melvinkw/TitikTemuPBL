@@ -24,6 +24,27 @@ $tabAktif = is_string($_GET['tab'] ?? null) && isset($tabRiwayat[$_GET['tab']])
 $pageTitle = 'Riwayat Laporan';
 $menuAktif = 'riwayat';
 
+/**
+ * Lama menunggu dalam hari sejak tanggal tertentu (0 kalau tidak valid).
+ * Dipakai penanda "lewat tenggat" pada klaim yang siap diambil.
+ */
+$hariSejak = static function ($tanggal): int {
+    if ($tanggal === null || (string) $tanggal === '') {
+        return 0;
+    }
+
+    $waktu = strtotime((string) $tanggal);
+
+    if ($waktu === false) {
+        return 0;
+    }
+
+    return max(0, (int) floor((time() - $waktu) / 86400));
+};
+
+// Sama dengan batas di halaman Penerimaan Barang petugas.
+$batasHariPengambilan = 14;
+
 $statusLabel = static function (string $status): string {
     return match ($status) {
         'menunggu' => 'Menunggu Verifikasi',
@@ -153,8 +174,12 @@ require_once APP_ROOT . '/App/views/components/mahasiswa/navbar.php';
                             <td class="px-6 py-4"><?= h($klaim['catatan_verifikasi'] ?: 'Belum ada catatan') ?></td>
                             <td class="px-6 py-4">
                                 <?php if ($klaim['status_verifikasi'] === 'siap_diambil'): ?>
+                                    <?php $hariMenunggu = $hariSejak($klaim['tanggal_verifikasi']); ?>
                                     <p class="text-xs">
                                         Ambil di <strong><?= h($klaim['nama_pos'] ?? 'pos penyerahan') ?></strong>
+                                    </p>
+                                    <p class="mt-1 text-xs <?= $hariMenunggu > $batasHariPengambilan ? 'font-semibold text-red-600' : 'text-gray-600' ?>">
+                                        Sudah <?= $hariMenunggu ?> hari menunggu diambil<?= $hariMenunggu > $batasHariPengambilan ? ' (lewat tenggat)' : '' ?>.
                                     </p>
                                     <a href="<?= h(base_url('mahasiswa/klaim/konfirmasi.php?id=' . (int) $klaim['id_klaim'])) ?>"
                                        class="mt-2 inline-block rounded-lg bg-tt-navy px-3 py-2 text-xs font-semibold text-white hover:bg-tt-orange hover:text-tt-navy">
@@ -172,6 +197,18 @@ require_once APP_ROOT . '/App/views/components/mahasiswa/navbar.php';
                                             <?= h($klaim['komentar_feedback']) ?>
                                         </p>
                                     <?php endif; ?>
+                                <?php elseif ($klaim['status_verifikasi'] === 'menunggu'): ?>
+                                    <form
+                                        method="post"
+                                        action="<?= h(base_url('mahasiswa/klaim/batalkan.php')) ?>"
+                                        data-konfirmasi="Batalkan klaim ini? Kamu bisa mengajukan klaim lain untuk barang yang sama."
+                                    >
+                                        <?= csrf_field() ?>
+                                        <input type="hidden" name="id_klaim" value="<?= (int) $klaim['id_klaim'] ?>">
+                                        <button type="submit" class="tt-btn-outline px-3 py-2 text-xs">
+                                            Batalkan Klaim
+                                        </button>
+                                    </form>
                                 <?php else: ?>
                                     <span class="text-xs text-gray-500">-</span>
                                 <?php endif; ?>

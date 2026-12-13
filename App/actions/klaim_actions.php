@@ -229,3 +229,67 @@ function submit_mahasiswa_claim(int $idPengguna, array $post, array $files): int
         throw $error;
     }
 }
+
+/**
+ * Mahasiswa membatalkan klaimnya sendiri yang masih menunggu verifikasi.
+ * Klaim 'siap_diambil' tidak bisa dibatalkan sendiri karena barang sudah
+ * dialokasikan; hubungi petugas untuk itu.
+ *
+ * @return int ID laporan yang diklaim, untuk redirect.
+ */
+function batalkan_klaim_mahasiswa(PDO $pdo, int $idKlaim, int $idPengguna): int
+{
+    if ($idKlaim < 1 || $idPengguna < 1) {
+        throw new UserVisibleException('Identitas klaim tidak valid.');
+    }
+
+    try {
+        $pdo->beginTransaction();
+
+        $lock = $pdo->prepare(
+            'SELECT id_klaim, id_pengumuman, status_verifikasi
+             FROM klaim
+             WHERE id_klaim = :id_klaim AND id_pengguna = :id_pengguna
+             FOR UPDATE'
+        );
+        $lock->execute([
+            'id_klaim' => $idKlaim,
+            'id_pengguna' => $idPengguna,
+        ]);
+        $klaim = $lock->fetch(PDO::FETCH_ASSOC);
+
+        if (!is_array($klaim)) {
+            throw new UserVisibleException('Klaim tidak ditemukan atau bukan milik Anda.');
+        }
+
+        if ($klaim['status_verifikasi'] !== 'menunggu') {
+            throw new UserVisibleException(
+                'Hanya klaim yang masih menunggu verifikasi yang bisa dibatalkan.'
+            );
+        }
+
+        $update = $pdo->prepare(
+            "UPDATE klaim
+             SET status_verifikasi = 'dibatalkan',
+                 catatan_verifikasi = 'Dibatalkan oleh pemohon.',
+                 updated_at = NOW()
+             WHERE id_klaim = :id_klaim
+               AND status_verifikasi = 'menunggu'"
+        );
+        $update->execute(['id_klaim' => $idKlaim]);
+
+        if ($update->rowCount() !== 1) {
+            throw new UserVisibleException('Klaim berubah. Muat ulang halaman lalu coba lagi.');
+        }
+
+        $pdo->commit();
+
+        return (int) $klaim['id_pengumuman'];
+    } catch (Throwable $error) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+
+        throw $error;
+    }
+}

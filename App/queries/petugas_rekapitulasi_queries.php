@@ -26,7 +26,7 @@ function get_petugas_rekapitulasi(
             COUNT(*) AS total_laporan,
 
             COUNT(*) FILTER (
-                WHERE status = 'selesai'
+                WHERE status IN ('selesai', 'ditutup')
             ) AS laporan_selesai,
 
             COUNT(DISTINCT id_kategori)
@@ -74,7 +74,7 @@ function get_petugas_rekapitulasi(
             COUNT(p.id_pengumuman) AS total,
 
             COUNT(p.id_pengumuman) FILTER (
-                WHERE p.status = 'selesai'
+                WHERE p.status IN ('selesai', 'ditutup')
             ) AS selesai
 
         FROM pengumuman AS p
@@ -101,7 +101,7 @@ function get_petugas_rekapitulasi(
             COUNT(*) AS total,
 
             COUNT(*) FILTER (
-                WHERE p.status = 'selesai'
+                WHERE p.status IN ('selesai', 'ditutup')
             ) AS selesai
 
         FROM pengumuman AS p

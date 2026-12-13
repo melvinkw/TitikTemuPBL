@@ -115,6 +115,7 @@ function send_notification_email(PDO $pdo, int $idKecocokan): array
 
     $cari = $pdo->prepare(
         'SELECT k.id_kecocokan, k.email_tujuan, k.status_kirim, k.jumlah_percobaan,
+                h.email_kontak AS email_kontak_terbaru,
                 h.judul AS judul_laporan_hilang,
                 t.judul AS judul_laporan_temuan
          FROM kecocokan AS k
@@ -143,13 +144,13 @@ function send_notification_email(PDO $pdo, int $idKecocokan): array
         return ['ok' => true, 'message' => 'Email sudah pernah terkirim.'];
     }
 
-    // Batas yang sama dengan antrean CLI dan hitungan "perlu dikirim".
-    if ((int) $kecocokan['jumlah_percobaan'] >= 5) {
-        return [
-            'ok' => false,
-            'message' => 'Email ini sudah gagal 5 kali. Periksa konfigurasi SMTP '
-                . 'lalu jalankan scripts/send_pending_emails.php.',
-        ];
+    // Alamat diambil dari laporan kehilangan yang berlaku sekarang, bukan dari
+    // salinan saat keputusan dibuat: pelapor bisa memperbaiki email kontaknya
+    // (halaman Detail laporan) setelah keputusan tersimpan.
+    $tujuan = trim((string) ($kecocokan['email_kontak_terbaru'] ?? ''));
+
+    if (!email_kontak_dapat_dikirim($tujuan)) {
+        $tujuan = trim((string) $kecocokan['email_tujuan']);
     }
 
     $catatGagal = static function (string $pesan) use ($pdo, $idKecocokan): void {
@@ -166,9 +167,10 @@ function send_notification_email(PDO $pdo, int $idKecocokan): array
         ]);
     };
 
-    if (!email_kontak_dapat_dikirim($kecocokan['email_tujuan'])) {
-        $pesan = 'Alamat email kosong, tidak valid, atau masih placeholder. '
-            . 'Perbarui email kontak laporan sebelum mengirim.';
+    if (!email_kontak_dapat_dikirim($tujuan)) {
+        $pesan = 'Alamat email kontak laporan masih kosong atau placeholder. '
+            . 'Minta pelapor memperbarui email lewat halaman Detail laporan, '
+            . 'lalu kirim ulang dari popup Detail di halaman Kecocokan.';
         $catatGagal($pesan);
 
         return ['ok' => false, 'message' => $pesan];
@@ -222,7 +224,7 @@ function send_notification_email(PDO $pdo, int $idKecocokan): array
 
         $mail->CharSet = 'UTF-8';
         $mail->setFrom($config['from_address'], $config['from_name']);
-        $mail->addAddress($kecocokan['email_tujuan']);
+        $mail->addAddress($tujuan);
         $mail->Subject = $notifikasi['subjek'];
         $mail->Body = $notifikasi['isi'];
         $mail->isHTML(false);
@@ -231,16 +233,17 @@ function send_notification_email(PDO $pdo, int $idKecocokan): array
         $update = $pdo->prepare(
             "UPDATE kecocokan
              SET status_kirim = 'terkirim',
+                 email_tujuan = :tujuan,
                  jumlah_percobaan = jumlah_percobaan + 1,
                  error_terakhir = NULL,
                  terkirim_pada = NOW()
              WHERE id_kecocokan = :id"
         );
-        $update->execute(['id' => $idKecocokan]);
+        $update->execute(['tujuan' => $tujuan, 'id' => $idKecocokan]);
 
         return [
             'ok' => true,
-            'message' => 'Email berhasil dikirim ke ' . $kecocokan['email_tujuan'] . '.',
+            'message' => 'Email berhasil dikirim ke ' . $tujuan . '.',
         ];
     } catch (Throwable $error) {
         error_log(

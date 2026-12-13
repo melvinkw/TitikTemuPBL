@@ -10,6 +10,16 @@
  * Ditutup oleh App/views/components/footer.php.
  */
 $pageTitle = $pageTitle ?? 'TitikTemu';
+
+/*
+ * Versi aset = waktu ubah file. Tanpa ini browser bisa memakai app.css/JS lama
+ * setelah `npm run build` atau setelah file JS diubah, sehingga halaman tampil
+ * dengan gaya lama.
+ */
+$aset = static function (string $relatif): string {
+    $path = APP_ROOT . '/Public/' . ltrim($relatif, '/');
+    return $relatif . '?v=' . (is_file($path) ? (string) filemtime($path) : '0');
+};
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -24,10 +34,16 @@ $pageTitle = $pageTitle ?? 'TitikTemu';
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=League+Spartan:wght@600;700;800&display=swap" rel="stylesheet">
 
     <!-- CSS hasil build Tailwind (npm run dev / npm run build) -->
-    <link rel="stylesheet" href="<?= base_url('assets/css/app.css') ?>">
+    <link rel="stylesheet" href="<?= h(base_url($aset('assets/css/app.css'))) ?>">
 
     <!-- Pagination tabel/kartu yang ditandai data-paginate (lihat file JS-nya) -->
-    <script src="<?= h(base_url('assets/js/pagination.js')) ?>" defer></script>
+    <script src="<?= h(base_url($aset('assets/js/pagination.js'))) ?>" defer></script>
+
+    <!-- Konfirmasi sebelum form beraksi (atribut data-konfirmasi) -->
+    <script src="<?= h(base_url($aset('assets/js/konfirmasi-form.js'))) ?>" defer></script>
+
+    <!-- Select yang bisa diketik (select[data-searchable]) -->
+    <script src="<?= h(base_url($aset('assets/js/searchable-select.js'))) ?>" defer></script>
 </head>
 
 <body class="bg-tt-primary font-body text-tt-navy antialiased">

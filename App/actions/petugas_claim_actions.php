@@ -85,6 +85,7 @@ function verify_petugas_claim(
             "SELECT
                 c.id_klaim,
                 c.id_pengguna,
+                c.id_pengumuman,
                 c.status_verifikasi,
                 p.id_pengguna AS pemilik_laporan,
                 p.jenis,
@@ -185,6 +186,37 @@ function verify_petugas_claim(
                     'Status barang berubah. Verifikasi dibatalkan.'
                 );
             }
+
+            // Klaim lain untuk barang yang sama otomatis ditolak: barang sudah
+            // disetujui untuk satu pemohon, jadi tidak ada yang bisa diproses
+            // lagi. Tanpa ini, klaim lain tertahan 'menunggu' selamanya.
+            $tolakLain = $pdo->prepare(
+                "UPDATE klaim
+                 SET status_verifikasi = 'ditolak',
+                     id_petugas = :id_petugas,
+                     tanggal_verifikasi = NOW(),
+                     catatan_verifikasi = 'Ditolak otomatis: barang sudah disetujui untuk pemohon lain.',
+                     updated_at = NOW()
+                 WHERE id_pengumuman = :id_pengumuman
+                   AND id_klaim <> :id_klaim
+                   AND status_verifikasi = 'menunggu'"
+            );
+            $tolakLain->execute([
+                'id_petugas' => $idPetugas,
+                'id_pengumuman' => (int) $claim['id_pengumuman'],
+                'id_klaim' => $idKlaim,
+            ]);
+
+            // Pasangan kecocokan yang menunjuk barang ini berstatus
+            // ditindaklanjuti supaya rekap tidak menyebutnya belum diproses.
+            $tindakLanjut = $pdo->prepare(
+                "UPDATE kecocokan
+                 SET status_kecocokan = 'ditindaklanjuti',
+                     updated_at = NOW()
+                 WHERE id_pengumuman_temuan = :id_pengumuman
+                   AND status_kecocokan = 'kemungkinan_cocok'"
+            );
+            $tindakLanjut->execute(['id_pengumuman' => (int) $claim['id_pengumuman']]);
 
             // Catat riwayat status barang.
             $history = $pdo->prepare(

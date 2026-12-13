@@ -105,17 +105,7 @@ $statusLabel = static function (string $status): string {
         </p>
     </section>
 
-    <?php if ($pesan !== null): ?>
-        <div
-            role="status"
-            class="mb-6 rounded-xl border px-4 py-3 text-sm
-            <?= ($pesan['type'] ?? '') === 'success'
-                ? 'border-green-200 bg-green-50 text-green-800'
-                : 'border-red-200 bg-red-50 text-red-800' ?>"
-        >
-            <?= h($pesan['message'] ?? '') ?>
-        </div>
-    <?php endif; ?>
+    <?php require APP_ROOT . '/App/views/components/alert.php'; ?>
 
     <?php if ($error !== null): ?>
         <div role="alert" class="mb-6 rounded-xl bg-red-50 p-4 text-red-700">

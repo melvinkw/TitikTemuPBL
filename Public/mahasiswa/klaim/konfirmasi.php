@@ -50,14 +50,7 @@ require_once APP_ROOT . '/App/views/components/mahasiswa/navbar.php';
     <a href="<?= h(base_url('mahasiswa/riwayat.php?tab=klaim')) ?>"
        class="text-sm font-semibold hover:text-tt-orange">&lt;&lt; Kembali ke riwayat</a>
 
-    <?php if ($pesan !== null): ?>
-        <div class="mt-5 rounded-lg border px-4 py-3 text-sm <?= ($pesan['type'] ?? '') === 'success'
-            ? 'border-green-200 bg-green-50 text-green-800'
-            : 'border-red-200 bg-red-50 text-red-800' ?>"
-             role="status">
-            <?= h($pesan['message'] ?? '') ?>
-        </div>
-    <?php endif; ?>
+    <?php require APP_ROOT . '/App/views/components/alert.php'; ?>
 
     <div class="mt-8 grid grid-cols-1 items-start gap-8 lg:grid-cols-2">
         <section class="rounded-xl border border-indigo-200 bg-white p-8">

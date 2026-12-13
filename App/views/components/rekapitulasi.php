@@ -30,12 +30,92 @@ $tanggalMulaiInput = $tanggalMulaiInput ?? date('Y-m-01');
 $tanggalAkhirInput = $tanggalAkhirInput ?? date('Y-m-d');
 $rekapError = $rekapError ?? null;
 
-// Tabel kategori & lokasi bentuknya sama: judul => [judul kolom pertama, data]
-// judul => [judul kolom pertama, data, id tabel untuk pagination]
-$tabelRingkasan = [
-    'Jumlah Berdasarkan Kategori' => ['Kategori', $perKategori, 'rekap-kategori'],
-    'Jumlah Berdasarkan Lokasi'   => ['Lokasi',   $perLokasi,   'rekap-lokasi'],
+// Label manusiawi untuk nilai enum di database.
+$labelJenis = ['hilang' => 'Barang Hilang', 'temuan' => 'Barang Temuan'];
+$labelStatus = [
+    'menunggu' => 'Menunggu Pemeriksaan',
+    'aktif' => 'Aktif',
+    'tersedia' => 'Tersedia',
+    'diproses' => 'Siap Diambil',
+    'selesai' => 'Selesai',
+    'ditolak' => 'Ditolak',
+    'ditutup' => 'Ditutup',
 ];
+$warnaStatus = [
+    'menunggu' => 'bg-amber-400',
+    'aktif' => 'bg-sky-500',
+    'tersedia' => 'bg-emerald-500',
+    'diproses' => 'bg-indigo-500',
+    'selesai' => 'bg-green-600',
+    'ditolak' => 'bg-red-500',
+    'ditutup' => 'bg-slate-400',
+];
+
+// Kelompokkan baris (jenis, status, jumlah) per jenis untuk grafik batang.
+$jenisKelompok = [];
+$jumlahMaksJenis = 1;
+
+foreach ($perJenisStatus as $baris) {
+    $jenis = (string) $baris['jenis'];
+    $jumlah = (int) $baris['jumlah'];
+
+    $jenisKelompok[$jenis][] = [
+        'status' => (string) $baris['status'],
+        'jumlah' => $jumlah,
+    ];
+
+    $jumlahMaksJenis = max($jumlahMaksJenis, $jumlah);
+}
+
+$totalLaporan = array_sum(array_map(
+    static fn (array $baris): int => (int) $baris['jumlah'],
+    $perJenisStatus
+));
+
+$jumlahMaksRingkasan = 1;
+
+foreach (array_merge($perKategori, $perLokasi) as $baris) {
+    $jumlahMaksRingkasan = max($jumlahMaksRingkasan, (int) $baris['total']);
+}
+
+/**
+ * Baris grafik batang untuk kategori/lokasi: total laporan dengan bagian
+ * gelap sepanjang jumlah yang sudah selesai/ditutup.
+ */
+$renderRingkasan = static function (array $daftarBaris, int $maks): void {
+    if ($daftarBaris === []) {
+        echo '<p class="px-5 pb-5 text-sm text-gray-600">Belum ada laporan pada rentang tanggal ini.</p>';
+        return;
+    }
+    ?>
+    <ul class="flex flex-col gap-3 px-5 pb-5">
+        <?php foreach ($daftarBaris as $baris): ?>
+            <?php
+            $total = (int) $baris['total'];
+            $selesai = (int) $baris['selesai'];
+            $lebarTotal = max(2, (int) round($total / $maks * 100));
+            $lebarSelesai = $total > 0 ? (int) round($selesai / $total * 100) : 0;
+            ?>
+            <li class="min-w-0">
+                <div class="flex items-baseline justify-between gap-3 text-sm">
+                    <span class="truncate font-semibold"><?= h($baris['nama']) ?></span>
+                    <span class="shrink-0 text-xs text-gray-600">
+                        <?= $total ?> laporan · <?= $selesai ?> selesai
+                    </span>
+                </div>
+                <div class="mt-1 h-3 w-full overflow-hidden rounded-full bg-slate-100"
+                     role="img"
+                     aria-label="<?= h($baris['nama'] . ': ' . $total . ' laporan, ' . $selesai . ' selesai') ?>">
+                    <div class="flex h-full" style="width: <?= $lebarTotal ?>%">
+                        <div class="h-full bg-green-600" style="width: <?= $lebarSelesai ?>%"></div>
+                        <div class="h-full flex-1 bg-sky-300"></div>
+                    </div>
+                </div>
+            </li>
+        <?php endforeach; ?>
+    </ul>
+    <?php
+};
 ?>
 <div class="flex flex-col gap-4">
     <?php require APP_ROOT . '/App/views/components/judul-halaman.php'; ?>
@@ -88,83 +168,83 @@ $tabelRingkasan = [
         </div>
     <?php else: ?>
         <?php require APP_ROOT . '/App/views/components/kartu-statistik.php'; ?>
+
+        <!--
+            Tiap poin rekap dibungkus <details>: tertutup saat halaman dibuka
+            supaya ringkas, dan dibuka saat diklik. Isinya grafik batang, bukan
+            tabel, karena rekap dibaca untuk melihat perbandingan sekilas.
+        -->
+        <details class="tt-card overflow-hidden">
+            <summary class="flex cursor-pointer flex-wrap items-center justify-between gap-2 p-5 font-display text-xl font-semibold">
+                <span>Jenis dan Status</span>
+                <span class="text-sm font-body font-normal text-gray-600">
+                    <?= $totalLaporan ?> laporan · klik untuk lihat rincian
+                </span>
+            </summary>
+
+            <div class="border-t border-tt-outline px-5 py-5">
+                <?php if ($jenisKelompok === []): ?>
+                    <p class="text-sm text-gray-600">Belum ada laporan pada rentang tanggal ini.</p>
+                <?php else: ?>
+                    <div class="flex flex-col gap-6">
+                        <?php foreach ($jenisKelompok as $jenis => $daftarStatus): ?>
+                            <div>
+                                <h3 class="font-display text-base font-semibold">
+                                    <?= h($labelJenis[$jenis] ?? ucfirst($jenis)) ?>
+                                </h3>
+
+                                <ul class="mt-3 flex flex-col gap-2.5">
+                                    <?php foreach ($daftarStatus as $baris): ?>
+                                        <?php
+                                        $jumlah = (int) $baris['jumlah'];
+                                        $lebar = max(2, (int) round($jumlah / $jumlahMaksJenis * 100));
+                                        $warna = $warnaStatus[$baris['status']] ?? 'bg-slate-400';
+                                        ?>
+                                        <li class="flex items-center gap-3 text-sm">
+                                            <span class="w-36 shrink-0 truncate">
+                                                <?= h($labelStatus[$baris['status']] ?? ucfirst($baris['status'])) ?>
+                                            </span>
+                                            <span class="h-4 flex-1 overflow-hidden rounded-full bg-slate-100">
+                                                <span class="block h-full rounded-full <?= h($warna) ?>"
+                                                      style="width: <?= $lebar ?>%"></span>
+                                            </span>
+                                            <span class="w-8 shrink-0 text-right font-semibold"><?= $jumlah ?></span>
+                                        </li>
+                                    <?php endforeach; ?>
+                                </ul>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+                <?php endif; ?>
+            </div>
+        </details>
+
+        <details class="tt-card overflow-hidden">
+            <summary class="flex cursor-pointer flex-wrap items-center justify-between gap-2 p-5 font-display text-xl font-semibold">
+                <span>Kategori</span>
+                <span class="text-sm font-body font-normal text-gray-600">
+                    <?= count($perKategori) ?> kategori · klik untuk lihat rincian
+                </span>
+            </summary>
+            <div class="border-t border-tt-outline pt-5">
+                <?php $renderRingkasan($perKategori, $jumlahMaksRingkasan); ?>
+            </div>
+        </details>
+
+        <details class="tt-card overflow-hidden">
+            <summary class="flex cursor-pointer flex-wrap items-center justify-between gap-2 p-5 font-display text-xl font-semibold">
+                <span>Lokasi Kejadian</span>
+                <span class="text-sm font-body font-normal text-gray-600">
+                    <?= count($perLokasi) ?> lokasi · klik untuk lihat rincian
+                </span>
+            </summary>
+            <div class="border-t border-tt-outline pt-5">
+                <?php $renderRingkasan($perLokasi, $jumlahMaksRingkasan); ?>
+            </div>
+        </details>
+
+        <p class="text-xs text-gray-600">
+            Batang hijau tua = laporan selesai atau ditutup; biru muda = masih berjalan.
+        </p>
     <?php endif; ?>
 </div>
-
-<?php if (!$rekapGagal): ?>
-
-<!-- Jumlah berdasarkan jenis dan status -->
-<section class="mt-2.5 flex flex-col gap-2.5">
-    <h2 class="p-4 font-display text-xl font-semibold">Jumlah Berdasarkan Jenis dan Status</h2>
-
-    <div class="tt-table-wrap">
-        <table class="tt-table min-w-150">
-            <thead>
-                <tr>
-                    <th class="w-1/3">Jenis</th>
-                    <th class="w-1/3">Status</th>
-                    <th class="w-1/3">Jumlah</th>
-                </tr>
-            </thead>
-            <tbody>
-                <?php if ($perJenisStatus === []): ?>
-                    <tr>
-                        <td colspan="3" class="py-6 text-center text-sm text-gray-600">
-                            Belum ada laporan pada rentang tanggal ini.
-                        </td>
-                    </tr>
-                <?php else: ?>
-                    <?php foreach ($perJenisStatus as $baris): ?>
-                        <tr>
-                            <td><?= h($baris['jenis']) ?></td>
-                            <td><?= h($baris['status']) ?></td>
-                            <td><?= h($baris['jumlah']) ?></td>
-                        </tr>
-                    <?php endforeach; ?>
-                <?php endif; ?>
-            </tbody>
-        </table>
-    </div>
-</section>
-
-<!-- Jumlah berdasarkan kategori & lokasi -->
-<?php foreach ($tabelRingkasan as $judulTabel => [$kolomPertama, $daftarBaris, $idTabel]): ?>
-    <section class="mt-2.5 flex flex-col gap-2.5">
-        <div class="flex flex-wrap items-end justify-between gap-4">
-            <h2 class="p-4 font-display text-xl font-semibold"><?= h($judulTabel) ?></h2>
-            <!-- Nomor halaman diisi pagination.js -->
-            <div data-pagination-for="<?= h($idTabel) ?>"></div>
-        </div>
-
-        <div class="tt-table-wrap">
-            <table class="tt-table min-w-150">
-                <thead>
-                    <tr>
-                        <th class="w-1/3"><?= h($kolomPertama) ?></th>
-                        <th class="w-1/3">Total Laporan</th>
-                        <th class="w-1/3">Selesai</th>
-                    </tr>
-                </thead>
-                <tbody id="<?= h($idTabel) ?>" data-paginate>
-                    <?php if ($daftarBaris === []): ?>
-                        <tr>
-                            <td colspan="3" class="py-6 text-center text-sm text-gray-600">
-                                Belum ada laporan pada rentang tanggal ini.
-                            </td>
-                        </tr>
-                    <?php else: ?>
-                        <?php foreach ($daftarBaris as $baris): ?>
-                            <tr>
-                                <td><?= h($baris['nama']) ?></td>
-                                <td><?= h($baris['total']) ?></td>
-                                <td><?= h($baris['selesai']) ?></td>
-                            </tr>
-                        <?php endforeach; ?>
-                    <?php endif; ?>
-                </tbody>
-            </table>
-        </div>
-    </section>
-<?php endforeach; ?>
-
-<?php endif; ?>

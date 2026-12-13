@@ -152,6 +152,8 @@ function simpan_keputusan_kecocokan(
         ]);
         $kecocokanLama = $cariKecocokan->fetch(PDO::FETCH_ASSOC);
 
+        $sudahTerkirim = false;
+
         if ($keputusan === 'cocok') {
             if (
                 $pasangan['status_hilang'] !== 'aktif'
@@ -163,17 +165,12 @@ function simpan_keputusan_kecocokan(
                 );
             }
 
-            if (!email_kontak_dapat_dikirim($pasangan['email_kontak'])) {
-                throw new UserVisibleException(
-                    'Email kontak pada laporan kehilangan belum dapat digunakan. '
-                        . 'Minta pelapor memperbarui email yang benar sebelum mengirim '
-                        . 'notifikasi.'
-                );
-            }
+            // Keputusan tetap dicatat walau email kontak belum layak: status
+            // kirim 'menunggu' akan berubah 'gagal' dengan pesan jelas setelah
+            // percobaan kirim, dan tidak menghapus keputusan admin.
+            $sudahTerkirim = $kecocokanLama !== false
+                && $kecocokanLama['status_kirim'] === 'terkirim';
         }
-
-        $sudahTerkirim = $kecocokanLama !== false
-            && $kecocokanLama['status_kirim'] === 'terkirim';
 
         if ($kecocokanLama === false) {
             // Skor hanya disimpan sebagai catatan; nilainya dihitung view.
@@ -256,15 +253,37 @@ function simpan_keputusan_kecocokan(
                     'id_kecocokan' => $idKecocokan,
                 ]);
             } else {
-                // Sama seperti sebelumnya: keputusan tidak cocok tidak menyentuh
-                // status pengiriman yang sudah ada.
+                // Keputusan tidak cocok membatalkan email yang belum terkirim:
+                // tanpa ini, antrean CLI masih mengirim email untuk pasangan
+                // yang sudah dinilai tidak cocok. Email yang sudah terkirim
+                // dibiarkan sebagai jejak.
                 $update = $pdo->prepare(
-                    'UPDATE kecocokan
+                    "UPDATE kecocokan
                      SET status_kecocokan = :status,
                          id_peninjau = :id_peninjau,
                          catatan_admin = :catatan,
-                         ditinjau_pada = NOW()
-                     WHERE id_kecocokan = :id_kecocokan'
+                         ditinjau_pada = NOW(),
+                         email_tujuan = CASE
+                             WHEN status_kirim = 'terkirim' THEN email_tujuan
+                             ELSE NULL
+                         END,
+                         status_kirim = CASE
+                             WHEN status_kirim = 'terkirim' THEN 'terkirim'
+                             ELSE NULL
+                         END,
+                         jumlah_percobaan = CASE
+                             WHEN status_kirim = 'terkirim' THEN jumlah_percobaan
+                             ELSE 0
+                         END,
+                         error_terakhir = CASE
+                             WHEN status_kirim = 'terkirim' THEN error_terakhir
+                             ELSE NULL
+                         END,
+                         terkirim_pada = CASE
+                             WHEN status_kirim = 'terkirim' THEN terkirim_pada
+                             ELSE NULL
+                         END
+                     WHERE id_kecocokan = :id_kecocokan"
                 );
                 $update->execute([
                     'status' => $statusBaru,

@@ -75,6 +75,7 @@ function get_mahasiswa_own_report_detail(
             p.lokasi_kejadian,
             p.tanggal_waktu_kejadian,
             p.status,
+            p.email_kontak,
             p.catatan_verifikasi,
             p.created_at,
             k.nama_kategori,

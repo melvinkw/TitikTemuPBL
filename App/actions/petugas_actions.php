@@ -41,7 +41,7 @@ function verify_pengumuman_report(
         $pdo->beginTransaction();
 
         $lock = $pdo->prepare(
-            "SELECT jenis, status
+            "SELECT jenis, status, id_pengguna
              FROM pengumuman
              WHERE id_pengumuman = :id_pengumuman
              FOR UPDATE"
@@ -51,6 +51,13 @@ function verify_pengumuman_report(
 
         if (!is_array($report)) {
             throw new UserVisibleException('Laporan tidak ditemukan.');
+        }
+
+        // Dua tahap: pembuat laporan tidak boleh menyetujui laporannya sendiri.
+        if ((int) $report['id_pengguna'] === $idVerifikator) {
+            throw new UserVisibleException(
+                'Laporan yang Anda buat sendiri harus diverifikasi oleh petugas atau admin lain.'
+            );
         }
 
         if ($report['status'] !== 'menunggu') {
@@ -118,4 +125,69 @@ function verify_pengumuman_report(
         }
         throw $error;
     }
+}
+
+/**
+ * Endpoint HTTP keputusan verifikasi laporan, dipakai halaman admin dan
+ * petugas supaya validasi POST, pesan flash, dan redirect tidak ditulis dua
+ * kali. Pemanggil sudah melakukan auth_require_role(), require_post(), dan
+ * verify_csrf() sebelum memanggil fungsi ini.
+ */
+function proses_verifikasi_laporan_http(array $currentUser, string $pathDaftar): never
+{
+    $idPengumuman = filter_var(
+        $_POST['id_pengumuman'] ?? null,
+        FILTER_VALIDATE_INT
+    );
+
+    if ($idPengumuman === false || $idPengumuman === null || $idPengumuman < 1) {
+        flash([
+            'type' => 'error',
+            'message' => 'ID laporan tidak valid.',
+        ]);
+
+        redirect('/' . ltrim($pathDaftar, '/'));
+    }
+
+    $keputusan = $_POST['keputusan'] ?? '';
+    $catatan = $_POST['catatan'] ?? '';
+
+    if (!is_string($keputusan) || !is_string($catatan)) {
+        flash([
+            'type' => 'error',
+            'message' => 'Data formulir tidak valid.',
+        ]);
+
+        redirect('/' . ltrim($pathDaftar, '/'));
+    }
+
+    $catatan = trim($catatan);
+
+    try {
+        $statusBaru = verify_pengumuman_report(
+            db(),
+            (int) $idPengumuman,
+            (int) $currentUser['id_pengguna'],
+            $keputusan,
+            $catatan !== '' ? $catatan : null
+        );
+
+        flash([
+            'type' => 'success',
+            'message' => 'Laporan berhasil diproses. Status baru: ' . $statusBaru,
+        ]);
+    } catch (UserVisibleException $error) {
+        flash([
+            'type' => 'error',
+            'message' => $error->getMessage(),
+        ]);
+    } catch (Throwable $error) {
+        error_log('[TitikTemu] Gagal memproses verifikasi laporan: ' . $error->getMessage());
+        flash([
+            'type' => 'error',
+            'message' => 'Laporan gagal diproses. Coba lagi atau hubungi admin.',
+        ]);
+    }
+
+    redirect('/' . ltrim($pathDaftar, '/'));
 }

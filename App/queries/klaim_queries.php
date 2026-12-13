@@ -145,6 +145,7 @@ function get_mahasiswa_claim_history(PDO $pdo, int $idPengguna): array
             c.id_klaim,
             c.status_verifikasi,
             c.tanggal_pengajuan,
+            c.tanggal_verifikasi,
             c.tanggal_diterima,
             c.rating_feedback,
             c.komentar_feedback,

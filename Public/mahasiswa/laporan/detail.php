@@ -190,6 +190,71 @@ require_once APP_ROOT . '/App/views/components/mahasiswa/navbar.php';
 
         <?php endif; ?>
 
+        <!-- Email kontak: alamat yang dipakai notifikasi kecocokan. Bisa
+             diperbaiki sendiri tanpa membuat laporan baru. -->
+        <form method="post" action="<?= h(base_url('mahasiswa/laporan/email-kontak.php')) ?>" class="mt-6 border-t border-tt-outline pt-5">
+            <?= csrf_field() ?>
+            <input type="hidden" name="id_pengumuman" value="<?= (int) $barang['id_pengumuman'] ?>">
+
+            <label for="email-kontak" class="block text-sm font-semibold">
+                Email kontak
+            </label>
+            <p class="mt-1 text-xs text-gray-500">
+                Dipakai untuk mengirim pemberitahuan jika ada barang temuan yang mungkin cocok.
+            </p>
+
+            <div class="mt-2 flex flex-col gap-2 sm:flex-row">
+                <input
+                    id="email-kontak"
+                    type="email"
+                    name="email_kontak"
+                    required
+                    maxlength="254"
+                    value="<?= h($barang['email_kontak']) ?>"
+                    class="w-full rounded-lg border border-tt-outline px-3 py-2 text-sm"
+                >
+                <button type="submit" class="tt-btn-outline whitespace-nowrap">Simpan Email</button>
+            </div>
+        </form>
+
+        <?php if ($barang['jenis'] === 'hilang' && $barang['status'] === 'aktif'): ?>
+            <form
+                method="post"
+                action="<?= h(base_url('mahasiswa/laporan/tutup.php')) ?>"
+                class="mt-5 border-t border-tt-outline pt-5"
+                data-konfirmasi="Tandai laporan ini sudah ditemukan? Laporan tidak akan tampil lagi sebagai barang hilang."
+            >
+                <?= csrf_field() ?>
+                <input type="hidden" name="id_pengumuman" value="<?= (int) $barang['id_pengumuman'] ?>">
+
+                <h3 class="text-sm font-semibold">Barang sudah ditemukan?</h3>
+                <p class="mt-1 text-xs text-gray-500">
+                    Tutup laporan supaya tidak lagi dicocokkan dengan barang temuan.
+                </p>
+
+                <button type="submit" class="tt-btn mt-3">Tandai Sudah Ditemukan</button>
+            </form>
+        <?php endif; ?>
+
+        <?php if ($barang['status'] === 'ditolak'): ?>
+            <form
+                method="post"
+                action="<?= h(base_url('mahasiswa/laporan/ajukan-ulang.php')) ?>"
+                class="mt-5 border-t border-tt-outline pt-5"
+                data-konfirmasi="Ajukan ulang laporan ini untuk diverifikasi petugas?"
+            >
+                <?= csrf_field() ?>
+                <input type="hidden" name="id_pengumuman" value="<?= (int) $barang['id_pengumuman'] ?>">
+
+                <h3 class="text-sm font-semibold">Laporan ditolak</h3>
+                <p class="mt-1 text-xs text-gray-500">
+                    Perbaiki data yang diminta petugas, lalu ajukan ulang. Laporan kembali ke antrean verifikasi.
+                </p>
+
+                <button type="submit" class="tt-btn mt-3">Ajukan Ulang</button>
+            </form>
+        <?php endif; ?>
+
     </div>
 
 </div>

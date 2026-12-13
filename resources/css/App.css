@@ -59,6 +59,36 @@ body {
         @apply mb-2 block font-display text-base font-semibold;
     }
 
+    /*
+     * Combobox: <select data-searchable> yang diubah oleh
+     * Public/assets/js/searchable-select.js. Kelas di bawah dibuat oleh JS,
+     * jadi harus ada di CSS hasil build.
+     */
+    .tt-combo-input {
+        @apply h-12 w-full rounded-[10px] border border-tt-outline bg-white px-3 pr-12 text-sm text-tt-navy outline-none placeholder:text-tt-outline focus:border-tt-navy;
+    }
+
+    .tt-combo-input:disabled {
+        @apply cursor-not-allowed bg-slate-100 text-tt-outline;
+    }
+
+    .tt-combo-list {
+        @apply absolute inset-x-0 top-full z-30 mt-1 max-h-60 overflow-y-auto rounded-[10px] border border-tt-outline bg-white py-1 shadow-lg;
+    }
+
+    .tt-combo-option {
+        @apply cursor-pointer px-3 py-2 text-sm text-tt-navy hover:bg-tt-primary;
+    }
+
+    .tt-combo-option[aria-selected="true"],
+    .tt-combo-option.is-active {
+        @apply bg-tt-primary font-semibold;
+    }
+
+    .tt-combo-empty {
+        @apply px-3 py-2 text-sm text-tt-outline;
+    }
+
     /* Label kecil berbentuk pil (kategori, status) */
     .tt-badge {
         @apply inline-flex w-fit items-center rounded-full px-1.5 py-2.5 text-xs font-semibold whitespace-nowrap;

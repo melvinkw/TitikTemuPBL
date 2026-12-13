@@ -157,6 +157,18 @@ function confirm_mahasiswa_claim_received(
             'catatan' => 'Barang dikonfirmasi diterima oleh pemilik klaim.',
         ]);
 
+        // Barang selesai: pasangan kecocokan yang menunjuk barang ini ikut
+        // ditutup sebagai selesai, sehingga status kecocokan punya akhir yang
+        // jelas (kemungkinan_cocok -> ditindaklanjuti -> selesai).
+        $selesaiKecocokan = $pdo->prepare(
+            "UPDATE kecocokan
+             SET status_kecocokan = 'selesai',
+                 updated_at = NOW()
+             WHERE id_pengumuman_temuan = :id_pengumuman
+               AND status_kecocokan IN ('kemungkinan_cocok', 'ditindaklanjuti')"
+        );
+        $selesaiKecocokan->execute(['id_pengumuman' => (int) $claim['id_pengumuman']]);
+
         $pdo->commit();
 
         return [

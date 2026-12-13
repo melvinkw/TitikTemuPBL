@@ -8,8 +8,9 @@ require_once APP_ROOT . '/App/actions/pengumuman_actions.php';
 
 /**
  * Menyimpan laporan yang dibuat petugas (mis. satpam yang menemukan barang).
- * Laporan ini tidak lewat antrean verifikasi: langsung terbit dengan status
- * 'aktif' (kehilangan) atau 'tersedia' (temuan).
+ * Laporan petugas tidak langsung terbit: masuk antrean 'menunggu' dan harus
+ * diverifikasi petugas atau admin lain (dua tahap). Petugas tidak bisa
+ * menyetujui laporannya sendiri.
  */
 $currentUser = auth_require_role(['petugas']);
 require_post();
@@ -25,13 +26,12 @@ try {
     $idPengumuman = submit_pengumuman_report(
         (int) $currentUser['id_pengguna'],
         $_POST,
-        $_FILES,
-        true
+        $_FILES
     );
 
     flash([
         'type' => 'success',
-        'message' => 'Laporan berhasil dibuat dan langsung tampil di daftar barang.',
+        'message' => 'Laporan berhasil dibuat dan menunggu verifikasi petugas atau admin lain.',
         'id_pengumuman' => $idPengumuman,
     ]);
 

@@ -4,13 +4,15 @@ declare(strict_types=1);
 
 /**
  * scripts/send_pending_emails.php
- * Mengirim email kecocokan yang masih menunggu atau gagal (kurang dari 5 percobaan).
+ * Mengirim email kecocokan yang masih menunggu atau gagal.
  *
  * Jalankan dari root project:
- *   php scripts/send_pending_emails.php
+ * php scripts/send_pending_emails.php
  *
- * Berguna untuk antrean yang gagal saat SMTP belum dikonfigurasi: perbaiki
- * MAIL_* di .env, lalu jalankan skrip ini tanpa membuka halaman admin.
+ * Skrip ini manual (tidak ada cron), jadi tidak ada batas jumlah percobaan:
+ * setiap eksekusi mencoba semua baris yang belum terkirim. Baris yang tetap
+ * gagal tidak hilang; status dan error terakhirnya tetap tersimpan di tabel
+ * kecocokan dan bisa dicoba lagi dari popup Detail di halaman Kecocokan.
  */
 
 if (PHP_SAPI !== 'cli') {
@@ -35,8 +37,7 @@ $pdo = db();
 $antrean = $pdo->query(
     "SELECT id_kecocokan
      FROM kecocokan
-     WHERE status_kirim = 'menunggu'
-        OR (status_kirim = 'gagal' AND jumlah_percobaan < 5)
+     WHERE status_kirim IN ('menunggu', 'gagal')
      ORDER BY ditinjau_pada ASC
      LIMIT 100"
 )->fetchAll(PDO::FETCH_ASSOC);
