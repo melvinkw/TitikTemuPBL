@@ -44,6 +44,9 @@ $aset = static function (string $relatif): string {
 
     <!-- Select yang bisa diketik (select[data-searchable]) -->
     <script src="<?= h(base_url($aset('assets/js/searchable-select.js'))) ?>" defer></script>
+
+    <!-- Pemilih foto + kompres otomatis (input file[data-pemilih-foto]) -->
+    <script src="<?= h(base_url($aset('assets/js/pemilih-foto.js'))) ?>" defer></script>
 </head>
 
 <body class="bg-tt-primary font-body text-tt-navy antialiased">
