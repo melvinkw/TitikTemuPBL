@@ -11,6 +11,49 @@ require_once dirname(__DIR__) . '/queries/auth_queries.php';
  */
 const AUTH_DUMMY_PASSWORD_HASH = '$2y$10$CwTycUXWue0Thq9StjUM0uJ8Q9y6NzW1J7ZAc1VF3yZJXhF2wJq3e';
 
+/**
+ * Akun demo mahasiswa untuk uji alur tanpa SIAKAD (tanpa data pribadi).
+ * Diatur lewat .env, contoh:
+ *   DEMO_MAHASISWA="254107060901|Mahasiswa Demo 1|<hash>,254107060902|Mahasiswa Demo 2|<hash>"
+ * Hash dibuat dengan password_hash(). Kosongkan nilainya untuk mematikan fitur ini.
+ *
+ * @return array<string, array{nama: string, hash: string}> NIM => data akun
+ */
+function auth_demo_students(): array
+{
+    $raw = $_SERVER['DEMO_MAHASISWA'] ?? getenv('DEMO_MAHASISWA');
+
+    if (!is_string($raw) || trim($raw) === '') {
+        $raw = $_ENV['DEMO_MAHASISWA'] ?? '';
+    }
+
+    // docker --env-file tidak membuang tanda kutip, jadi dibuang di sini.
+    $raw = trim(trim((string) $raw), "\"'");
+    $accounts = [];
+
+    foreach (explode(',', $raw) as $entry) {
+        $parts = array_map('trim', explode('|', $entry));
+
+        if (count($parts) !== 3) {
+            continue;
+        }
+
+        [$nim, $nama, $hash] = $parts;
+
+        if (
+            preg_match('/^[0-9]{8,20}$/D', $nim) !== 1
+            || $nama === ''
+            || !str_starts_with($hash, '$2y$')
+        ) {
+            continue;
+        }
+
+        $accounts[$nim] = ['nama' => $nama, 'hash' => $hash];
+    }
+
+    return $accounts;
+}
+
 function authenticate_user(string $identifier, string $password): array
 {
     $identifier = trim($identifier);
@@ -28,6 +71,34 @@ function authenticate_user(string $identifier, string $password): array
             return [
                 'success' => false,
                 'message' => 'Format NIM tidak valid.',
+            ];
+        }
+
+        // Akun demo (DEMO_MAHASISWA di .env): dicek lokal, tidak diteruskan ke SIAKAD.
+        $demoStudents = auth_demo_students();
+
+        if (isset($demoStudents[$identifier])) {
+            $demo = $demoStudents[$identifier];
+
+            if (!password_verify($password, $demo['hash'])) {
+                return [
+                    'success' => false,
+                    'message' => 'NIM atau password salah.',
+                ];
+            }
+
+            $user = save_or_update_active_student($identifier, $demo['nama']);
+
+            if ($user === null) {
+                return [
+                    'success' => false,
+                    'message' => 'Akun TitikTemu tidak aktif. Hubungi petugas atau administrator.',
+                ];
+            }
+
+            return [
+                'success' => true,
+                'user' => $user,
             ];
         }
 
