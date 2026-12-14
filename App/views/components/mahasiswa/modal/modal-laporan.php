@@ -213,6 +213,10 @@ if (in_array($lama('jenis'), ['hilang', 'temuan'], true)) {
                     id="foto"
                     multiple
                     accept=".jpg,.jpeg,.png,.webp"
+                    data-pemilih-foto
+                    data-maks-file="3"
+                    data-maks-mb="5"
+                    data-error="foto-error"
                     aria-describedby="foto-bantuan foto-error"
                     class="mt-2 block w-full min-w-0 rounded-[10px] border border-tt-outline p-3 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-tt-primary file:px-3 file:py-1.5 file:font-semibold file:text-tt-navy">
 
@@ -372,7 +376,8 @@ if (in_array($lama('jenis'), ['hilang', 'temuan'], true)) {
         jenisSelect.addEventListener('change', function() {
             updateForm(true);
         });
-        fotoInput.addEventListener('change', cekFoto);
+        // Pemilih foto (pemilih-foto.js) mengirim event ini setelah foto ditambah, dihapus, atau dikompres.
+        fotoInput.addEventListener('pemilih-foto:berubah', cekFoto);
 
         if (tanggalInput) {
             tanggalInput.addEventListener('focus', setBatasTanggal);

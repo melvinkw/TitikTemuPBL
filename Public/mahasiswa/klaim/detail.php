@@ -183,12 +183,15 @@ require_once APP_ROOT . '/App/views/components/mahasiswa/navbar.php';
                     <input id="bukti"
                            type="file"
                            name="bukti"
-                           accept=".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf"
+                           accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
                            required
+                           data-pemilih-foto
+                           data-maks-file="1"
                            data-maks-mb="5"
+                           data-error="bukti-error"
                            aria-describedby="bukti-bantuan bukti-error"
                            class="mt-2 block w-full min-w-0 rounded-[10px] border border-tt-outline p-3 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-tt-primary file:px-3 file:py-1.5 file:font-semibold file:text-tt-navy">
-                    <p id="bukti-bantuan" class="mt-2 text-xs text-gray-600">1 file. Format JPG, PNG, WebP, atau PDF, maks. 5 MB.</p>
+                    <p id="bukti-bantuan" class="mt-2 text-xs text-gray-600">1 foto. Format JPG, PNG, atau WebP, maks. 5 MB.</p>
                     <p id="bukti-error" class="mt-1 hidden text-xs font-semibold text-red-700" aria-live="polite"></p>
 
                     <button type="submit"
@@ -202,35 +205,16 @@ require_once APP_ROOT . '/App/views/components/mahasiswa/navbar.php';
 </main>
 
 <script>
-    // Cek ukuran & format bukti di browser supaya kesalahan langsung terlihat sebelum dikirim.
+    // Format, ukuran, pratinjau, dan kompres foto bukti diatur pemilih-foto.js.
+    // Di sini hanya mencegah klaim terkirim dobel.
     (function() {
         const input = document.getElementById('bukti');
-        const error = document.getElementById('bukti-error');
 
-        if (!input || !error) {
+        if (!input) {
             return;
         }
 
         const tombol = input.form ? input.form.querySelector('button[type="submit"]') : null;
-
-        input.addEventListener('change', function() {
-            const file = input.files && input.files[0];
-            let pesan = '';
-
-            if (file) {
-                const ekstensi = file.name.split('.').pop().toLowerCase();
-
-                if (!['jpg', 'jpeg', 'png', 'webp', 'pdf'].includes(ekstensi)) {
-                    pesan = '"' + file.name + '" bukan JPG, PNG, WebP, atau PDF.';
-                } else if (file.size > Number(input.dataset.maksMb) * 1024 * 1024) {
-                    pesan = '"' + file.name + '" lebih dari 5 MB. Kecilkan ukurannya atau pilih file lain.';
-                }
-            }
-
-            input.setCustomValidity(pesan);
-            error.textContent = pesan;
-            error.classList.toggle('hidden', pesan === '');
-        });
 
         // Cegah klaim terkirim dobel karena tombol ditekan berkali-kali.
         if (input.form && tombol) {
