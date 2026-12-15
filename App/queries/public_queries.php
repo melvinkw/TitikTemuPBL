@@ -115,6 +115,28 @@ function get_public_report_photos(PDO $pdo, int $idPengumuman): array
 }
 
 /**
+ * Pilihan filter lokasi untuk halaman daftar barang publik.
+ * Diambil dari nilai lokasi_kejadian laporan yang sedang tayang supaya
+ * setiap opsi pasti menghasilkan data (termasuk data lama berteks bebas).
+ */
+function get_public_lokasi_options(): array
+{
+    $sql = <<<'SQL'
+        SELECT DISTINCT BTRIM(p.lokasi_kejadian) AS nama_lokasi
+        FROM pengumuman AS p
+        WHERE (
+            (p.jenis = 'hilang' AND p.status = 'aktif')
+            OR
+            (p.jenis = 'temuan' AND p.status = 'tersedia')
+        )
+          AND NULLIF(BTRIM(p.lokasi_kejadian), '') IS NOT NULL
+        ORDER BY nama_lokasi ASC
+        SQL;
+
+    return db()->query($sql)->fetchAll(PDO::FETCH_ASSOC);
+}
+
+/**
  * Daftar laporan publik untuk halaman daftar barang tanpa login.
  */
 function search_public_reports(array $filters, int $limit = 50): array

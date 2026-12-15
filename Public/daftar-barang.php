@@ -11,6 +11,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../App/config/bootstrap.php';
 require_once APP_ROOT . '/App/helpers/auth.php';
 require_once APP_ROOT . '/App/queries/public_queries.php';
+require_once APP_ROOT . '/App/queries/master_queries.php';
 require_once APP_ROOT . '/App/services/supabase_storage.php';
 
 // Pengguna yang sudah login diarahkan ke daftar barang versi mahasiswa.
@@ -46,9 +47,13 @@ $filters = [
 
 $daftarBarang = [];
 $daftarError = null;
+$lokasiOptions = [];
+$kategoriOptions = [];
 
 try {
     $daftarBarang = search_public_reports($filters, 50);
+    $lokasiOptions = get_public_lokasi_options();
+    $kategoriOptions = get_kategori_aktif();
 } catch (Throwable $error) {
     error_log(
         '[TitikTemu] Gagal memuat daftar barang publik: '
@@ -56,6 +61,17 @@ try {
     );
 
     $daftarError = 'Daftar barang belum dapat dimuat. Silakan coba lagi.';
+}
+
+// Jaga nilai filter lama tetap terpilih walau tidak ada di daftar opsi.
+$namaLokasiOptions = array_column($lokasiOptions, 'nama_lokasi');
+if ($lokasiFilter !== '' && !in_array($lokasiFilter, $namaLokasiOptions, true)) {
+    $lokasiOptions[] = ['nama_lokasi' => $lokasiFilter];
+}
+
+$namaKategoriOptions = array_column($kategoriOptions, 'nama_kategori');
+if ($kategoriFilter !== '' && !in_array($kategoriFilter, $namaKategoriOptions, true)) {
+    $kategoriOptions[] = ['nama_kategori' => $kategoriFilter];
 }
 
 require_once APP_ROOT . '/App/views/components/header.php';
@@ -100,18 +116,21 @@ require_once APP_ROOT . '/App/views/components/public/navbar.php';
                     Jenis
                 </label>
 
-                <select
-                    id="filter-jenis"
-                    name="jenis"
-                    class="mt-2 h-12 w-full rounded-[10px] border border-tt-outline bg-white px-3 text-sm">
-                    <option value="">Semua Jenis</option>
-                    <option value="temuan" <?= $jenisFilter === 'temuan' ? 'selected' : '' ?>>
-                        Barang Temuan
-                    </option>
-                    <option value="hilang" <?= $jenisFilter === 'hilang' ? 'selected' : '' ?>>
-                        Barang Kehilangan
-                    </option>
-                </select>
+                <div class="relative mt-2">
+                    <select
+                        id="filter-jenis"
+                        name="jenis"
+                        class="h-12 w-full appearance-none rounded-[10px] border border-tt-outline bg-white px-3 pr-12 text-sm">
+                        <option value="">Semua Jenis</option>
+                        <option value="temuan" <?= $jenisFilter === 'temuan' ? 'selected' : '' ?>>
+                            Barang Temuan
+                        </option>
+                        <option value="hilang" <?= $jenisFilter === 'hilang' ? 'selected' : '' ?>>
+                            Barang Kehilangan
+                        </option>
+                    </select>
+                    <img src="<?= h(base_url('assets/images/icon-chevron-down.svg')) ?>" alt="" class="pointer-events-none absolute right-3 top-3 h-6 w-6">
+                </div>
             </div>
 
             <div>
@@ -119,14 +138,22 @@ require_once APP_ROOT . '/App/views/components/public/navbar.php';
                     Lokasi Kejadian
                 </label>
 
-                <input
-                    type="text"
-                    id="filter-lokasi"
-                    name="lokasi"
-                    value="<?= h($lokasiFilter) ?>"
-                    maxlength="200"
-                    placeholder="Contoh: Lobby Gedung Sipil lt 1"
-                    class="mt-2 h-12 w-full rounded-[10px] border border-tt-outline px-3 text-sm placeholder:text-tt-outline">
+                <div class="relative mt-2">
+                    <select
+                        id="filter-lokasi"
+                        name="lokasi"
+                        class="h-12 w-full appearance-none rounded-[10px] border border-tt-outline bg-white px-3 pr-12 text-sm">
+                        <option value="">Semua Lokasi</option>
+                        <?php foreach ($lokasiOptions as $lokasi): ?>
+                            <option
+                                value="<?= h($lokasi['nama_lokasi']) ?>"
+                                <?= $lokasiFilter === $lokasi['nama_lokasi'] ? 'selected' : '' ?>>
+                                <?= h($lokasi['nama_lokasi']) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                    <img src="<?= h(base_url('assets/images/icon-chevron-down.svg')) ?>" alt="" class="pointer-events-none absolute right-3 top-3 h-6 w-6">
+                </div>
             </div>
 
             <div>
@@ -134,14 +161,22 @@ require_once APP_ROOT . '/App/views/components/public/navbar.php';
                     Kategori Barang
                 </label>
 
-                <input
-                    type="text"
-                    id="filter-kategori"
-                    name="kategori"
-                    value="<?= h($kategoriFilter) ?>"
-                    maxlength="100"
-                    placeholder="Contoh: Elektronik"
-                    class="mt-2 h-12 w-full rounded-[10px] border border-tt-outline px-3 text-sm placeholder:text-tt-outline">
+                <div class="relative mt-2">
+                    <select
+                        id="filter-kategori"
+                        name="kategori"
+                        class="h-12 w-full appearance-none rounded-[10px] border border-tt-outline bg-white px-3 pr-12 text-sm">
+                        <option value="">Semua Kategori</option>
+                        <?php foreach ($kategoriOptions as $kategori): ?>
+                            <option
+                                value="<?= h($kategori['nama_kategori']) ?>"
+                                <?= $kategoriFilter === $kategori['nama_kategori'] ? 'selected' : '' ?>>
+                                <?= h($kategori['nama_kategori']) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                    <img src="<?= h(base_url('assets/images/icon-chevron-down.svg')) ?>" alt="" class="pointer-events-none absolute right-3 top-3 h-6 w-6">
+                </div>
             </div>
 
         </div>
