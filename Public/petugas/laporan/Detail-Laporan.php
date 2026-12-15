@@ -103,33 +103,20 @@ try {
 }
 
 // Format status
-$statusLabels = [
-    'menunggu' => 'Menunggu Pemeriksaan',
-    'aktif' => 'Aktif',
-    'tersedia' => 'Tersedia',
-    'diproses' => 'Siap Diambil',
-    'selesai' => 'Selesai',
-    'ditolak' => 'Ditolak',
-    'ditutup' => 'Ditutup',
-];
-
-$statusColors = [
-    'menunggu' => 'bg-amber-100 text-amber-800',
-    'aktif' => 'bg-green-100 text-green-700',
-    'tersedia' => 'bg-blue-100 text-blue-700',
-    'diproses' => 'bg-sky-100 text-sky-700',
-    'selesai' => 'bg-green-100 text-green-700',
-    'ditolak' => 'bg-red-100 text-red-700',
-    'ditutup' => 'bg-slate-100 text-slate-700',
-];
+$statusLabels = [];
+$statusColors = [];
+foreach (['menunggu', 'aktif', 'tersedia', 'diproses', 'selesai', 'ditolak', 'ditutup'] as $kodeStatus) {
+    $metaStatus = status_laporan_meta($kodeStatus);
+    $statusLabels[$kodeStatus] = $metaStatus['label'];
+    $statusColors[$kodeStatus] = $metaStatus['badge'];
+}
 
 $status = (string) ($report['status'] ?? '');
+$statusMeta = status_laporan_meta($status);
 
-$statusLabel = $statusLabels[$status]
-    ?? ucfirst($status ?: 'Tidak diketahui');
+$statusLabel = $statusMeta['label'];
 
-$statusColor = $statusColors[$status]
-    ?? 'bg-slate-100 text-slate-700';
+$statusColor = $statusMeta['badge'];
 
 $pesan = flash();
 

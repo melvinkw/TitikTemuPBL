@@ -43,50 +43,25 @@ $recentStudents = $dashboardData['recent_students'];
 <body class="min-h-screen bg-tt-primary font-body text-tt-navy antialiased">
 
     <!-- main content -->
-    <main class="mx-auto flex w-full max-w-[1440px] flex-col gap-8 px-5 py-7 sm:px-8 lg:px-20 lg:py-9">
+    <main class="mx-auto flex w-full max-w-[1440px] flex-col gap-6 px-5 py-7 sm:px-8 lg:px-20 lg:py-9">
 
         <!-- header -->
         <section class="space-y-5">
 
-            <div class="rounded-2xl px-4 py-2">
-
-                <h1 class="font-display text-[28px] font-bold leading-tight">
-
+            <div class="flex flex-col gap-2 px-4 py-2">
+                <p class="text-sm font-semibold tracking-wide">RUANG KERJA PETUGAS</p>
+                <h1 class="font-display text-[32px] font-extrabold leading-tight">
                     Halo, <?= h($currentUser['nama'] ?? 'Petugas') ?>! 👋
-
                 </h1>
-
-                <p class="mt-2 text-xs leading-relaxed text-tt-navy/80">
-
-                    Selamat datang kembali. Berikut ringkasan aktivitas
-                    pengelolaan barang hilang dan temuan hari ini.
-
-                </p>
-
-            </div>
-
-            <div class="space-y-2 px-4">
-
-                <p class="text-sm font-semibold tracking-wide">
-                    RUANG KERJA PETUGAS
-                </p>
-
-                <h2 class="font-display text-[32px] font-extrabold">
-                    Dashboard Petugas
-                </h2>
-
                 <p class="text-xs leading-relaxed text-tt-navy/80">
-                    Pantau laporan, verifikasi klaim, dan aktivitas
-                    mahasiswa dalam satu tempat.
+                    Selamat datang di Dashboard Petugas TitikTemu. Pantau laporan, verifikasi klaim, dan aktivitas mahasiswa dalam satu tempat.
                 </p>
-
-                <div class="mt-4 flex flex-wrap gap-2">
+                <div class="mt-2 flex flex-wrap gap-2">
                     <a href="<?= h(base_url('petugas/laporan/Laporan-Masuk.php?modal=hilang')) ?>"
                        class="rounded-lg bg-tt-navy px-3 py-3 text-xs font-semibold text-white hover:bg-tt-orange hover:text-tt-navy">
                         + Tambah Laporan
                     </a>
                 </div>
-
             </div>
 
             <?php if ($dashboardError !== null): ?>

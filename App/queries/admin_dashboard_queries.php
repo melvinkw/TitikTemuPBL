@@ -34,19 +34,13 @@ function get_admin_dashboard_data(): array
 
     $email = $pdo->query($emailSql)->fetch(PDO::FETCH_ASSOC);
 
-    // Kandidat yang belum diputuskan admin = isi view. Status 'menunggu_review'
-    // tidak pernah ditulis (keputusan langsung tersimpan sebagai cocok/tidak),
-    // jadi menghitung tabel kecocokan akan selalu 0.
-    $matchSql = <<<'SQL'
-        SELECT COUNT(*) AS kandidat
-        FROM v_kandidat_kecocokan
-        SQL;
-
-    $match = $pdo->query($matchSql)->fetch(PDO::FETCH_ASSOC);
-
+    // Kandidat yang belum diputuskan admin dan lolos ambang kemiripan > 40.
+    // Status 'menunggu_review' tidak pernah ditulis (keputusan langsung
+    // tersimpan sebagai cocok/tidak), jadi tabel kecocokan selalu 0.
+    require_once __DIR__ . '/kecocokan_queries.php';
     $data['stats']['email_pending'] = (int) ($email['menunggu'] ?? 0);
     $data['stats']['email_failed'] = (int) ($email['gagal'] ?? 0);
-    $data['stats']['match_candidates'] = (int) ($match['kandidat'] ?? 0);
+    $data['stats']['match_candidates'] = count(get_kandidat_kecocokan($pdo, 10000));
 
     return $data;
 }

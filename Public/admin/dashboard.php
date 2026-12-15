@@ -17,8 +17,6 @@ $currentUser = auth_require_role(['admin']);
 
 $pageTitle = 'Dashboard Admin';
 $menuAktif = 'dashboard';
-$judulHalaman = 'Dashboard Admin';
-$deskripsiHalaman = 'Pantau laporan yang menunggu pemeriksaan, kandidat kecocokan, dan aktivitas mahasiswa dari satu halaman.';
 
 $dataDashboard = [
     'stats' => [
@@ -73,13 +71,14 @@ require_once APP_ROOT . '/App/views/components/header.php';
 require_once APP_ROOT . '/App/views/components/admin/navbar.php';
 ?>
 
-<main class="flex w-full flex-col gap-6.5 px-4 pt-2.5 pb-10 md:px-20">
+<main class="flex w-full flex-col gap-4 px-4 pt-2.5 pb-10 md:px-20">
 
     <!-- Sapaan -->
-    <div class="flex flex-col gap-2 p-4">
-        <p class="font-display text-[28px] font-bold">Halo, <?= h($currentUser['nama'] ?? '') ?>! 👋</p>
-        <p class="text-xs">Selamat datang kembali. Berikut ringkasan aktivitas TitikTemu hari ini.</p>
-    </div>
+    <section class="flex flex-col gap-2 p-4">
+        <p class="text-sm font-semibold tracking-wide">RUANG KERJA ADMINISTRATOR</p>
+        <h1 class="font-display text-[32px] font-extrabold leading-tight">Halo, <?= h($currentUser['nama'] ?? '') ?>! 👋</h1>
+        <p class="text-xs">Selamat datang di Dashboard Admin TitikTemu. Pantau laporan yang menunggu pemeriksaan, kandidat kecocokan, dan aktivitas mahasiswa dari satu halaman.</p>
+    </section>
 
     <?php if ($errorDashboard !== null): ?>
         <div role="alert" class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
@@ -87,12 +86,10 @@ require_once APP_ROOT . '/App/views/components/admin/navbar.php';
         </div>
     <?php endif; ?>
 
-    <?php require APP_ROOT . '/App/views/components/judul-halaman.php'; ?>
-
     <?php require APP_ROOT . '/App/views/components/kartu-statistik.php'; ?>
 
     <!-- Laporan yang perlu diperiksa -->
-    <section class="mt-2.5 flex flex-col gap-2.5">
+    <section class="flex flex-col gap-2.5">
         <div class="flex flex-wrap items-end justify-between gap-2.5">
             <h2 class="p-4 font-display text-xl font-semibold">Laporan yang Perlu Diperiksa</h2>
             <div class="flex flex-wrap items-center gap-x-4">
@@ -109,7 +106,7 @@ require_once APP_ROOT . '/App/views/components/admin/navbar.php';
     </section>
 
     <!-- Login mahasiswa terbaru -->
-    <section class="mt-2.5 flex flex-col gap-2.5">
+    <section class="flex flex-col gap-2.5">
         <div class="flex items-end justify-between gap-2.5">
             <div class="flex max-w-232.5 flex-col gap-2 p-4">
                 <h2 class="font-display text-xl font-semibold">Login Mahasiswa Terbaru</h2>

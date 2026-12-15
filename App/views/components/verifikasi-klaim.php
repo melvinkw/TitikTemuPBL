@@ -75,16 +75,7 @@ try {
     $error = 'Data klaim belum dapat dimuat.';
 }
 
-$statusLabel = static function (string $status): string {
-    return match ($status) {
-        'menunggu' => 'Menunggu Verifikasi',
-        'siap_diambil' => 'Barang Siap Diambil',
-        'diterima' => 'Barang Sudah Diterima',
-        'ditolak' => 'Ditolak',
-        'dibatalkan' => 'Dibatalkan',
-        default => $status,
-    };
-};
+$statusLabel = static fn (string $status): string => status_klaim_meta($status)['label'];
 ?>
 
 <main class="mx-auto w-full max-w-[1440px] px-5 py-8 sm:px-8 lg:px-12">
@@ -174,7 +165,7 @@ $statusLabel = static function (string $status): string {
                                             </p>
                                         </div>
 
-                                        <span class="shrink-0 rounded-full bg-amber-100 px-2 py-1 text-xs font-semibold text-amber-800">
+                                        <span class="shrink-0 rounded-full bg-[#FFF7DD] px-2 py-1 text-xs font-semibold text-[#7A5605]">
                                             Menunggu
                                         </span>
 
@@ -218,7 +209,7 @@ $statusLabel = static function (string $status): string {
                                     <?= h($claim['judul']) ?>
                                 </h2>
 
-                                <span class="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800">
+                                <span class="tt-badge <?= h(status_klaim_meta((string) $claim['status_verifikasi'])['badge']) ?>">
                                     <?= h($statusLabel((string) $claim['status_verifikasi'])) ?>
                                 </span>
                             </div>
@@ -332,6 +323,7 @@ $statusLabel = static function (string $status): string {
                                     action="<?= h(base_url($klaimProsesUrl)) ?>"
                                     method="POST"
                                     class="mt-5 space-y-5"
+                                    onsubmit="return this.keputusan.value !== 'tolak' || confirm('Yakin ingin menolak klaim ini?');"
                                 >
                                     <?= csrf_field() ?>
 
@@ -342,7 +334,31 @@ $statusLabel = static function (string $status): string {
                                     >
 
                                     <div>
-                                        <label for="catatan" class="block text-sm font-semibold">
+                                        <label for="keputusan" class="tt-label">
+                                            Keputusan*
+                                        </label>
+
+                                        <span class="relative mt-2 block">
+                                            <select
+                                                id="keputusan"
+                                                name="keputusan"
+                                                required
+                                                class="tt-input h-12 appearance-none pr-11"
+                                            >
+                                                <option value="" selected disabled>Pilih keputusan</option>
+                                                <option value="setujui">Setujui Klaim</option>
+                                                <option value="tolak">Tolak Klaim</option>
+                                            </select>
+                                            <img
+                                                src="<?= h(base_url('assets/images/icon-chevron-down.svg')) ?>"
+                                                alt=""
+                                                class="pointer-events-none absolute top-3 right-3 h-6 w-6"
+                                            >
+                                        </span>
+                                    </div>
+
+                                    <div>
+                                        <label for="catatan" class="tt-label">
                                             Catatan verifikasi
                                         </label>
 
@@ -351,7 +367,7 @@ $statusLabel = static function (string $status): string {
                                             name="catatan"
                                             rows="4"
                                             maxlength="2000"
-                                            class="mt-2 w-full rounded-xl border border-slate-300 p-3 text-sm"
+                                            class="tt-input mt-2 resize-none"
                                             placeholder="Tuliskan alasan atau catatan pemeriksaan..."
                                         ></textarea>
 
@@ -360,28 +376,12 @@ $statusLabel = static function (string $status): string {
                                         </p>
                                     </div>
 
-                                    <div class="flex flex-col gap-3 sm:flex-row">
-
-                                        <button
-                                            type="submit"
-                                            name="keputusan"
-                                            value="setujui"
-                                            class="flex-1 rounded-xl bg-green-700 px-5 py-3 text-sm font-semibold text-white hover:bg-green-800"
-                                        >
-                                            Setujui Klaim
-                                        </button>
-
-                                        <button
-                                            type="submit"
-                                            name="keputusan"
-                                            value="tolak"
-                                            onclick="return confirm('Yakin ingin menolak klaim ini?')"
-                                            class="flex-1 rounded-xl bg-red-600 px-5 py-3 text-sm font-semibold text-white hover:bg-red-700"
-                                        >
-                                            Tolak Klaim
-                                        </button>
-
-                                    </div>
+                                    <button
+                                        type="submit"
+                                        class="tt-btn w-full"
+                                    >
+                                        Simpan Keputusan
+                                    </button>
 
                                 </form>
 

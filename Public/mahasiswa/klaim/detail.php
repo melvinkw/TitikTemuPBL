@@ -130,7 +130,7 @@ require_once APP_ROOT . '/App/views/components/mahasiswa/navbar.php';
 
         <section class="rounded-2xl border border-tt-outline bg-white p-8">
             <h2 class="font-display text-2xl font-bold">Status Laporan</h2>
-            <span class="mt-3 inline-block rounded-full bg-green-100 px-2 py-1 text-xs font-semibold text-green-700">
+            <span class="mt-3 inline-block tt-badge <?= h(status_laporan_meta('tersedia')['badge']) ?>">
                 Tersedia untuk diklaim
             </span>
             <p class="mt-3 text-xs">

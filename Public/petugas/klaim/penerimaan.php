@@ -166,8 +166,8 @@ require_once APP_ROOT . '/App/views/components/petugas/navbar.php';
                                         <?php endif; ?>
                                     </td>
                                     <td class="px-5 py-3 whitespace-nowrap">
-                                        <span class="rounded-full bg-sky-100 px-2 py-1 text-xs font-semibold text-sky-700">
-                                            Siap Diambil
+                                        <span class="tt-badge <?= h(status_klaim_meta('siap_diambil')['badge']) ?>">
+                                            <?= h(status_klaim_meta('siap_diambil')['label']) ?>
                                         </span>
                                     </td>
                                 </tr>

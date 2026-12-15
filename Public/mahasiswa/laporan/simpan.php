@@ -5,6 +5,7 @@ declare(strict_types=1);
 require_once dirname(__DIR__, 3) . '/App/config/bootstrap.php';
 require_once APP_ROOT . '/App/helpers/auth.php';
 require_once APP_ROOT . '/App/actions/pengumuman_actions.php';
+require_once APP_ROOT . '/App/queries/master_queries.php';
 $currentUser = auth_require_role(['mahasiswa']);
 
 require_post();
@@ -21,11 +22,29 @@ try {
         $_FILES
     );
 
-    flash([
+    $flash = [
         'type' => 'success',
         'message' => 'Laporan berhasil dikirim dan sedang menunggu verifikasi petugas.',
         'id_pengumuman' => $idPengumuman,
-    ]);
+        'after_submit' => true,
+        'jenis' => $jenisKembali,
+        'email_kontak' => is_string($_POST['email_kontak'] ?? null)
+            ? trim($_POST['email_kontak'])
+            : '',
+    ];
+
+    if ($jenisKembali === 'temuan') {
+        $idPos = (int) ($_POST['id_pos'] ?? 0);
+        $pos = $idPos > 0 ? find_pos(db(), $idPos) : null;
+
+        if ($pos !== null) {
+            $flash['pos_nama'] = (string) $pos['nama_pos'];
+            $flash['pos_lokasi'] = (string) $pos['nama_lokasi'];
+            $flash['pos_detail'] = (string) ($pos['detail_lokasi'] ?? '');
+        }
+    }
+
+    flash($flash);
 
     redirect('/mahasiswa/dashboard.php');
 } catch (UserVisibleException $error) {

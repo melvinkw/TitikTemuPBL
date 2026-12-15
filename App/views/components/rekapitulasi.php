@@ -32,24 +32,13 @@ $rekapError = $rekapError ?? null;
 
 // Label manusiawi untuk nilai enum di database.
 $labelJenis = ['hilang' => 'Barang Hilang', 'temuan' => 'Barang Temuan'];
-$labelStatus = [
-    'menunggu' => 'Menunggu Pemeriksaan',
-    'aktif' => 'Aktif',
-    'tersedia' => 'Tersedia',
-    'diproses' => 'Siap Diambil',
-    'selesai' => 'Selesai',
-    'ditolak' => 'Ditolak',
-    'ditutup' => 'Ditutup',
-];
-$warnaStatus = [
-    'menunggu' => 'bg-amber-400',
-    'aktif' => 'bg-sky-500',
-    'tersedia' => 'bg-emerald-500',
-    'diproses' => 'bg-indigo-500',
-    'selesai' => 'bg-green-600',
-    'ditolak' => 'bg-red-500',
-    'ditutup' => 'bg-slate-400',
-];
+$labelStatus = [];
+$warnaStatus = [];
+foreach (['menunggu', 'aktif', 'tersedia', 'diproses', 'selesai', 'ditolak', 'ditutup'] as $kodeStatus) {
+    $metaStatus = status_laporan_meta($kodeStatus);
+    $labelStatus[$kodeStatus] = $metaStatus['label'];
+    $warnaStatus[$kodeStatus] = $metaStatus['bar'];
+}
 
 // Kelompokkan baris (jenis, status, jumlah) per jenis untuk grafik batang.
 $jenisKelompok = [];
@@ -128,8 +117,8 @@ $renderRingkasan = static function (array $daftarBaris, int $maks): void {
                 <input type="date" name="tanggal_mulai" value="<?= h($tanggalMulaiInput) ?>"
                        max="<?= h($tanggalAkhirInput) ?>" required
                        class="tt-input h-12 pr-11 [&::-webkit-calendar-picker-indicator]:opacity-0">
-                <img src="<?= h(base_url('assets/images/icon-kalender.svg')) ?>" alt=""
-                     class="pointer-events-none absolute top-3.25 right-3 h-5.75 w-6">
+                <img src="<?= h(base_url('assets/images/icon-kalender.svg')) ?>" alt="" data-picker-icon
+                     class="absolute top-1/2 right-3 h-5.75 w-6 -translate-y-1/2">
             </span>
         </label>
 
@@ -139,8 +128,8 @@ $renderRingkasan = static function (array $daftarBaris, int $maks): void {
                 <input type="date" name="tanggal_akhir" value="<?= h($tanggalAkhirInput) ?>"
                        min="<?= h($tanggalMulaiInput) ?>" required
                        class="tt-input h-12 pr-11 [&::-webkit-calendar-picker-indicator]:opacity-0">
-                <img src="<?= h(base_url('assets/images/icon-kalender.svg')) ?>" alt=""
-                     class="pointer-events-none absolute top-3.25 right-3 h-5.75 w-6">
+                <img src="<?= h(base_url('assets/images/icon-kalender.svg')) ?>" alt="" data-picker-icon
+                     class="absolute top-1/2 right-3 h-5.75 w-6 -translate-y-1/2">
             </span>
         </label>
 

@@ -89,15 +89,10 @@ try {
         'temuan' => 'Temuan',
     ];
 
-    $labelStatus = [
-        'menunggu' => 'Menunggu Pemeriksaan',
-        'aktif' => 'Aktif',
-        'tersedia' => 'Barang Tersedia',
-        'diproses' => 'Siap Diambil',
-        'selesai' => 'Selesai',
-        'ditolak' => 'Ditolak',
-        'ditutup' => 'Ditutup',
-    ];
+    $labelStatus = [];
+    foreach (['menunggu', 'aktif', 'tersedia', 'diproses', 'selesai', 'ditolak', 'ditutup'] as $kodeStatus) {
+        $labelStatus[$kodeStatus] = status_laporan_meta($kodeStatus)['label'];
+    }
 
     $perJenisStatus = array_map(
         static fn (array $baris): array => [

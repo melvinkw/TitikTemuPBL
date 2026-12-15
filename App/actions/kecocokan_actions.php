@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 require_once dirname(__DIR__) . '/helpers/core.php';
 require_once dirname(__DIR__) . '/config/database.php';
+require_once dirname(__DIR__) . '/queries/kecocokan_queries.php';
 require_once dirname(__DIR__) . '/services/mail_service.php';
 
 /**
@@ -41,10 +42,28 @@ function poin_kecocokan(array $kandidat): array
 
     if ((int) ($kandidat['judul_sama'] ?? 0) === 1) {
         $poin[] = 'Judul sama';
+    } else {
+        $kemiripanJudul = (int) round((float) ($kandidat['kemiripan_judul'] ?? 0));
+
+        if ($kemiripanJudul > 0) {
+            $poin[] = 'Judul mirip ' . $kemiripanJudul . '%';
+        }
+    }
+
+    $kemiripanDeskripsi = (int) round((float) ($kandidat['kemiripan_deskripsi'] ?? 0));
+
+    if ($kemiripanDeskripsi > 0) {
+        $poin[] = 'Deskripsi mirip ' . $kemiripanDeskripsi . '%';
     }
 
     if ((int) ($kandidat['lokasi_sama'] ?? 0) === 1) {
         $poin[] = 'Lokasi sama';
+    } else {
+        $kemiripanLokasi = (int) round((float) ($kandidat['kemiripan_lokasi'] ?? 0));
+
+        if ($kemiripanLokasi > 0) {
+            $poin[] = 'Lokasi mirip ' . $kemiripanLokasi . '%';
+        }
     }
 
     $poin[] = 'Selisih ' . (int) ($kandidat['selisih_hari'] ?? 0) . ' hari';
@@ -109,10 +128,16 @@ function simpan_keputusan_kecocokan(
                 h.id_pengguna AS id_pemilik_hilang,
                 h.email_kontak,
                 h.judul AS judul_laporan_hilang,
+                h.deskripsi AS deskripsi_hilang,
+                h.lokasi_kejadian AS lokasi_hilang,
                 h.status AS status_hilang,
                 t.id_pengumuman AS id_temuan,
                 t.judul AS judul_laporan_temuan,
-                t.status AS status_temuan
+                t.deskripsi AS deskripsi_temuan,
+                t.lokasi_kejadian AS lokasi_temuan,
+                t.status AS status_temuan,
+                ABS(DATE(t.tanggal_waktu_kejadian AT TIME ZONE 'Asia/Jakarta')
+                    - DATE(h.tanggal_waktu_kejadian AT TIME ZONE 'Asia/Jakarta')) AS selisih_hari
 
             FROM pengumuman AS h
 
@@ -173,19 +198,34 @@ function simpan_keputusan_kecocokan(
         }
 
         if ($kecocokanLama === false) {
-            // Skor hanya disimpan sebagai catatan; nilainya dihitung view.
-            $skorStatement = $pdo->prepare(
-                'SELECT skor_kandidat
-                 FROM v_kandidat_kecocokan
-                 WHERE id_pengumuman_hilang = :id_hilang
-                   AND id_pengumuman_temuan = :id_temuan
-                 LIMIT 1'
+            // Skor disimpan sebagai catatan; dihitung dengan rumus yang sama
+            // seperti daftar kandidat (kemiripan teks + kedekatan tanggal).
+            $kemiripanJudul = strtolower(trim((string) $pasangan['judul_laporan_hilang']))
+                === strtolower(trim((string) $pasangan['judul_laporan_temuan']))
+                ? 100.0
+                : kemiripan_teks_kandidat(
+                    $pasangan['judul_laporan_hilang'],
+                    $pasangan['judul_laporan_temuan']
+                );
+            $kemiripanDeskripsi = kemiripan_teks_kandidat(
+                $pasangan['deskripsi_hilang'],
+                $pasangan['deskripsi_temuan']
             );
-            $skorStatement->execute([
-                'id_hilang' => $idHilang,
-                'id_temuan' => $idTemuan,
-            ]);
-            $skor = $skorStatement->fetchColumn();
+            $kemiripanLokasi = strtolower(trim((string) $pasangan['lokasi_hilang']))
+                === strtolower(trim((string) $pasangan['lokasi_temuan']))
+                ? 100.0
+                : kemiripan_teks_kandidat(
+                    $pasangan['lokasi_hilang'],
+                    $pasangan['lokasi_temuan']
+                );
+            $selisihHari = (int) ($pasangan['selisih_hari'] ?? 0);
+            $poinTanggal = $selisihHari <= 1 ? 10 : ($selisihHari <= 7 ? 7 : 3);
+            $skor = (int) round(
+                ($kemiripanJudul * 0.55)
+                + ($kemiripanDeskripsi * 0.20)
+                + ($kemiripanLokasi * 0.15)
+                + $poinTanggal
+            );
 
             $insert = $pdo->prepare(
                 'INSERT INTO kecocokan (
@@ -214,7 +254,7 @@ function simpan_keputusan_kecocokan(
             $insert->execute([
                 'id_hilang' => $idHilang,
                 'id_temuan' => $idTemuan,
-                'skor' => $skor === false ? null : $skor,
+                'skor' => $skor,
                 'status' => $statusBaru,
                 'id_peninjau' => $idAdmin,
                 'catatan' => $catatan !== '' ? $catatan : $catatanBawaan,

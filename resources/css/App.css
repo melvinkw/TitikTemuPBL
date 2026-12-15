@@ -3,6 +3,7 @@
 
 /* Lokasi file PHP yang berisi class Tailwind */
 @source "../../Public";
+@source "../../App";
 
 /* Warna utama TitikTemu */
 @theme {

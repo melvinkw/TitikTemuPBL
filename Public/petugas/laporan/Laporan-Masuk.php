@@ -18,15 +18,21 @@ $filterJudul = trim((string) ($_GET['judul'] ?? ''));
 $filterJenis = (string) ($_GET['jenis'] ?? '');
 $filterLokasi = trim((string) ($_GET['lokasi'] ?? ''));
 $filterKategori = (int) ($_GET['kategori'] ?? 0);
+$filterTampil = (string) ($_GET['tampil'] ?? '');
 
 if (!in_array($filterJenis, ['temuan', 'hilang'], true)) {
     $filterJenis = '';
 }
 
+if (!in_array($filterTampil, ['menunggu', 'ditampilkan'], true)) {
+    $filterTampil = '';
+}
+
 $adaFilter = $filterJudul !== ''
     || $filterJenis !== ''
     || $filterLokasi !== ''
-    || $filterKategori > 0;
+    || $filterKategori > 0
+    || $filterTampil === 'ditampilkan';
 
 $kategoriList = [];
 $lokasiAktif = [];
@@ -48,6 +54,7 @@ try {
         'jenis' => $filterJenis,
         'lokasi' => $filterLokasi,
         'id_kategori' => $filterKategori,
+        'tampil' => $filterTampil,
     ]);
 
     // Signed URL foto dibuat per laporan; kegagalan satu foto tidak
@@ -150,7 +157,25 @@ require_once APP_ROOT . '/App/views/components/petugas/navbar.php';
         method="get"
         class="mt-5 rounded-2xl border border-tt-outline bg-white p-4">
 
-        <div class="grid grid-cols-1 gap-4 md:grid-cols-4">
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-5">
+
+            <div>
+                <label for="filter-tampil" class="block font-display text-base font-semibold">
+                    Status Tampil
+                </label>
+
+                <select
+                    id="filter-tampil"
+                    name="tampil"
+                    class="mt-2 h-12 w-full rounded-[10px] border border-tt-outline bg-white px-3 text-sm">
+                    <option value="menunggu" <?= $filterTampil === '' || $filterTampil === 'menunggu' ? 'selected' : '' ?>>
+                        Menunggu Pemeriksaan
+                    </option>
+                    <option value="ditampilkan" <?= $filterTampil === 'ditampilkan' ? 'selected' : '' ?>>
+                        Sudah Ditampilkan
+                    </option>
+                </select>
+            </div>
 
             <div>
                 <label for="filter-judul" class="block font-display text-base font-semibold">
@@ -314,6 +339,13 @@ require_once APP_ROOT . '/App/views/components/petugas/navbar.php';
                         <span class="absolute left-2 top-2 rounded-full px-2 py-1 text-xs font-semibold <?= h($badgeClass) ?>">
                             <?= h($jenisLabel) ?>
                         </span>
+
+                        <?php if ($filterTampil === 'ditampilkan'): ?>
+                            <?php $metaStatus = status_laporan_meta((string) ($report['status'] ?? '')); ?>
+                            <span class="absolute right-2 top-2 tt-badge <?= h($metaStatus['badge']) ?>">
+                                <?= h($metaStatus['label']) ?>
+                            </span>
+                        <?php endif; ?>
 
                     </div>
 

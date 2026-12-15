@@ -164,7 +164,7 @@ if (in_array($lama('jenis'), ['hilang', 'temuan'], true)) {
                         value="<?= h($lama('tanggal_waktu_kejadian')) ?>"
                         required
                         class="block h-12 w-full min-w-0 appearance-none [&::-webkit-date-and-time-value]:text-left rounded-[10px] border border-tt-outline bg-white px-3 pr-11 text-sm [&::-webkit-calendar-picker-indicator]:opacity-0">
-                    <img src="<?= base_url('assets/images/icon-kalender.svg') ?>" alt="" class="pointer-events-none absolute right-3 top-3.5 h-[21px] w-[22px]">
+                    <img src="<?= base_url('assets/images/icon-kalender.svg') ?>" alt="" data-picker-icon class="absolute right-3 top-1/2 h-[21px] w-[22px] -translate-y-1/2">
                 </div>
             </div>
             <div class="min-w-0">
@@ -241,13 +241,25 @@ if (in_array($lama('jenis'), ['hilang', 'temuan'], true)) {
                     <option value="">Pilih Pos Penyerahan</option>
 
                     <?php foreach ($posAktif as $pos): ?>
-                        <option value="<?= (int) $pos['id_pos'] ?>" <?= $lama('id_pos') === (string) $pos['id_pos'] ? 'selected' : '' ?>>
-                            <?= h($pos['nama_pos']) ?>
+                        <?php
+                        $labelPos = (string) $pos['nama_pos']
+                            . ' — ' . (string) $pos['nama_lokasi']
+                            . (!empty($pos['detail_lokasi']) ? ' (' . $pos['detail_lokasi'] . ')' : '');
+                        ?>
+                        <option
+                            value="<?= (int) $pos['id_pos'] ?>"
+                            data-detail="<?= h((string) ($pos['detail_lokasi'] ?? '')) ?>"
+                            data-lokasi="<?= h((string) $pos['nama_lokasi']) ?>"
+                            <?= $lama('id_pos') === (string) $pos['id_pos'] ? 'selected' : '' ?>>
+                            <?= h($labelPos) ?>
                         </option>
                     <?php endforeach; ?>
                 </select>
-                    <img src="<?= h(base_url('assets/images/icon-chevron-down.svg')) ?>" alt="" class="pointer-events-none absolute right-3 top-3 h-6 w-6">
+                    <img src="<?= h(base_url('assets/images/icon-chevron-down.svg')) ?>" alt="" class="pointer-events-none absolute top-3 right-3 h-6 w-6">
                 </div>
+                <p id="pos-detail" class="mt-2 text-xs text-tt-navy/70">
+                    Pilih pos penyerahan yang paling spesifik agar pemilik barang tahu tempat pengambilan.
+                </p>
             </div>
 
         </div>
@@ -277,6 +289,7 @@ if (in_array($lama('jenis'), ['hilang', 'temuan'], true)) {
         const jenisSelect = document.getElementById('jenis-laporan');
         const posField = document.getElementById('pos-field');
         const posSelect = document.getElementById('id-pos');
+        const posDetail = document.getElementById('pos-detail');
         const fotoField = document.getElementById('foto-field');
         const fotoInput = document.getElementById('foto');
         const fotoLabel = document.getElementById('label-foto');
@@ -376,6 +389,22 @@ if (in_array($lama('jenis'), ['hilang', 'temuan'], true)) {
         jenisSelect.addEventListener('change', function() {
             updateForm(true);
         });
+
+        function updatePosDetail() {
+            if (!posDetail) {
+                return;
+            }
+
+            const opsi = posSelect.options[posSelect.selectedIndex];
+            const detail = opsi ? (opsi.getAttribute('data-detail') || '').trim() : '';
+
+            posDetail.textContent = detail !== ''
+                ? 'Titik penyerahan: ' + detail + '. Pastikan kamu membawa barang ke titik tersebut.'
+                : 'Pilih pos penyerahan yang paling spesifik agar pemilik barang tahu tempat pengambilan.';
+        }
+
+        posSelect.addEventListener('change', updatePosDetail);
+        updatePosDetail();
         // Pemilih foto (pemilih-foto.js) mengirim event ini setelah foto ditambah, dihapus, atau dikompres.
         fotoInput.addEventListener('pemilih-foto:berubah', cekFoto);
 

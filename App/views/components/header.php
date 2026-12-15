@@ -47,6 +47,9 @@ $aset = static function (string $relatif): string {
 
     <!-- Pemilih foto + kompres otomatis (input file[data-pemilih-foto]) -->
     <script src="<?= h(base_url($aset('assets/js/pemilih-foto.js'))) ?>" defer></script>
+
+    <!-- Ikon kalender pada input tanggal membuka pemilih tanggal -->
+    <script src="<?= h(base_url($aset('assets/js/date-picker.js'))) ?>" defer></script>
 </head>
 
 <body class="bg-tt-primary font-body text-tt-navy antialiased">

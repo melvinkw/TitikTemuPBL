@@ -128,6 +128,97 @@ function safe_return_path(?string $path): string
     return $path;
 }
 
+/**
+ * Label dan kelas warna badge untuk status laporan.
+ * Satu sumber untuk semua halaman supaya warna tiap status konsisten.
+ *
+ * @return array{label:string,badge:string,bar:string}
+ */
+function status_laporan_meta(?string $status): array
+{
+    $status = (string) ($status ?? '');
+
+    return match ($status) {
+        'menunggu' => [
+            'label' => 'Menunggu Pemeriksaan',
+            'badge' => 'bg-[#FFF7DD] text-[#7A5605]',
+            'bar' => 'bg-amber-400',
+        ],
+        'aktif' => [
+            'label' => 'Aktif',
+            'badge' => 'bg-[#E6F7ED] text-[#17633F]',
+            'bar' => 'bg-green-500',
+        ],
+        'tersedia' => [
+            'label' => 'Barang Tersedia',
+            'badge' => 'bg-[#E7F0FF] text-[#1D4ED8]',
+            'bar' => 'bg-sky-500',
+        ],
+        'diproses' => [
+            'label' => 'Siap Diambil',
+            'badge' => 'bg-[#F3E8FF] text-[#7E22CE]',
+            'bar' => 'bg-purple-500',
+        ],
+        'selesai' => [
+            'label' => 'Selesai',
+            'badge' => 'bg-[#CCFBF1] text-[#115E59]',
+            'bar' => 'bg-teal-500',
+        ],
+        'ditolak' => [
+            'label' => 'Ditolak',
+            'badge' => 'bg-[#FDE8E8] text-[#B42318]',
+            'bar' => 'bg-red-500',
+        ],
+        'ditutup' => [
+            'label' => 'Ditutup',
+            'badge' => 'bg-[#F1F1F1] text-[#757575]',
+            'bar' => 'bg-slate-400',
+        ],
+        default => [
+            'label' => $status !== '' ? ucfirst($status) : 'Tidak diketahui',
+            'badge' => 'bg-[#F1F1F1] text-[#757575]',
+            'bar' => 'bg-slate-400',
+        ],
+    };
+}
+
+/**
+ * Label dan kelas warna badge untuk status verifikasi klaim.
+ *
+ * @return array{label:string,badge:string}
+ */
+function status_klaim_meta(?string $status): array
+{
+    $status = (string) ($status ?? '');
+
+    return match ($status) {
+        'menunggu' => [
+            'label' => 'Menunggu Verifikasi',
+            'badge' => 'bg-[#FFF7DD] text-[#7A5605]',
+        ],
+        'siap_diambil' => [
+            'label' => 'Barang Siap Diambil',
+            'badge' => 'bg-[#F3E8FF] text-[#7E22CE]',
+        ],
+        'diterima' => [
+            'label' => 'Barang Sudah Diterima',
+            'badge' => 'bg-[#CCFBF1] text-[#115E59]',
+        ],
+        'ditolak' => [
+            'label' => 'Ditolak',
+            'badge' => 'bg-[#FDE8E8] text-[#B42318]',
+        ],
+        'dibatalkan' => [
+            'label' => 'Dibatalkan',
+            'badge' => 'bg-[#F1F1F1] text-[#757575]',
+        ],
+        default => [
+            'label' => $status !== '' ? ucfirst($status) : 'Tidak diketahui',
+            'badge' => 'bg-[#F1F1F1] text-[#757575]',
+        ],
+    };
+}
+
 //Membuat token keamanan untuk melindungi for
 function csrf_token(): string
 {

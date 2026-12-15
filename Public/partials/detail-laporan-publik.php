@@ -87,15 +87,15 @@ if ($laporan !== null) {
 }
 
 $statusLabel = [
-    'aktif' => 'Aktif',
-    'tersedia' => 'Tersedia untuk Diklaim',
-    'diproses' => 'Siap Diambil',
+    'aktif' => status_laporan_meta('aktif')['label'],
+    'tersedia' => status_laporan_meta('tersedia')['label'],
+    'diproses' => status_laporan_meta('diproses')['label'],
 ];
 
 $statusBadge = [
-    'aktif' => 'bg-[#E6F7ED] text-[#17633F]',
-    'tersedia' => 'bg-[#E6F7ED] text-[#17633F]',
-    'diproses' => 'bg-[#EAF1FF] text-[#1D4ED8]',
+    'aktif' => status_laporan_meta('aktif')['badge'],
+    'tersedia' => status_laporan_meta('tersedia')['badge'],
+    'diproses' => status_laporan_meta('diproses')['badge'],
 ];
 
 require_once APP_ROOT . '/App/views/components/header.php';
@@ -141,7 +141,7 @@ if ($penggunaAktif !== null && in_array($penggunaAktif['role'] ?? '', ['mahasisw
 
                 <?php if (!empty($laporan['nama_pos'])): ?>
                     <p class="px-2.75 text-sm">
-                        Pos penyerahan: <?= h($laporan['nama_pos']) ?><?= !empty($laporan['nama_lokasi']) ? ' - ' . h($laporan['nama_lokasi']) : '' ?>
+                        Pos penyerahan: <?= h($laporan['nama_pos']) ?><?= !empty($laporan['nama_lokasi']) ? ' - ' . h($laporan['nama_lokasi']) : '' ?><?= !empty($laporan['detail_pos']) ? ' (' . h($laporan['detail_pos']) . ')' : '' ?>
                     </p>
                 <?php endif; ?>
 

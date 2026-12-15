@@ -187,6 +187,47 @@
         induk.insertBefore(kotak, select);
         induk.appendChild(daftar);
 
+        // Ikon chevron di dalam pembungkus juga berfungsi membuka/menutup daftar.
+        var ikonChevron = induk.querySelector('img');
+
+        if (ikonChevron) {
+            ikonChevron.style.pointerEvents = 'auto';
+            ikonChevron.style.cursor = 'pointer';
+            ikonChevron.style.transition = 'transform 150ms ease';
+            ikonChevron.setAttribute('role', 'button');
+            ikonChevron.setAttribute('tabindex', '0');
+            ikonChevron.setAttribute('aria-label', 'Buka atau tutup pilihan');
+
+            function alihkanDariIkon(event) {
+                if (event) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                }
+
+                if (kotak.disabled) {
+                    return;
+                }
+
+                if (daftar.hidden) {
+                    kotak.focus();
+                    buka();
+                    tampilkanSemua();
+                } else {
+                    tutup();
+                }
+            }
+
+            ikonChevron.addEventListener('mousedown', function (event) {
+                event.preventDefault();
+            });
+            ikonChevron.addEventListener('click', alihkanDariIkon);
+            ikonChevron.addEventListener('keydown', function (event) {
+                if (event.key === 'Enter' || event.key === ' ') {
+                    alihkanDariIkon(event);
+                }
+            });
+        }
+
         var aktif = -1;
 
         function terpilih() {
@@ -222,6 +263,10 @@
         function buka() {
             daftar.hidden = false;
             kotak.setAttribute('aria-expanded', 'true');
+
+            if (ikonChevron) {
+                ikonChevron.style.transform = 'rotate(180deg)';
+            }
         }
 
         function tutup() {
@@ -229,6 +274,10 @@
             kotak.setAttribute('aria-expanded', 'false');
             aktif = -1;
             tandaiAktif(null);
+
+            if (ikonChevron) {
+                ikonChevron.style.transform = '';
+            }
         }
 
         function tandaiTerpilih() {

@@ -14,7 +14,7 @@ function get_kategori_aktif(): array
         SELECT id_kategori, nama_kategori
         FROM kategori
         WHERE is_active = TRUE
-        ORDER BY nama_kategori ASC
+        ORDER BY (nama_kategori = 'Lainnya') ASC, nama_kategori ASC
         SQL;
 
     return db()->query($sql)->fetchAll(PDO::FETCH_ASSOC);
@@ -151,7 +151,7 @@ function get_all_kategori(PDO $pdo): array
     $sql = <<<'SQL'
         SELECT id_kategori, nama_kategori, deskripsi, is_active
         FROM kategori
-        ORDER BY nama_kategori ASC
+        ORDER BY (nama_kategori = 'Lainnya') ASC, nama_kategori ASC
         SQL;
 
     return $pdo->query($sql)->fetchAll(PDO::FETCH_ASSOC);

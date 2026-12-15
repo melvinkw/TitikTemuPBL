@@ -90,30 +90,19 @@ $photos = array_values(array_filter(
     static fn (array $photo): bool => !empty($photo['signed_url'])
 ));
 
-$statusLabels = [
-    'menunggu' => 'Menunggu Pemeriksaan',
-    'aktif' => 'Aktif',
-    'tersedia' => 'Barang Tersedia',
-    'diproses' => 'Siap Diambil',
-    'selesai' => 'Selesai',
-    'ditolak' => 'Ditolak',
-    'ditutup' => 'Ditutup',
-];
-
-$statusColors = [
-    'menunggu' => 'bg-[#FFF7DD] text-[#7A5605]',
-    'aktif' => 'bg-[#E6F7ED] text-[#17633F]',
-    'tersedia' => 'bg-[#E7F0FF] text-[#1D4ED8]',
-    'diproses' => 'bg-[#E0F2FE] text-[#0369A1]',
-    'selesai' => 'bg-[#E6F7ED] text-[#17633F]',
-    'ditolak' => 'bg-[#FDE8E8] text-[#B42318]',
-    'ditutup' => 'bg-[#F1F1F1] text-[#757575]',
-];
+$statusLabels = [];
+$statusColors = [];
+foreach (['menunggu', 'aktif', 'tersedia', 'diproses', 'selesai', 'ditolak', 'ditutup'] as $kodeStatus) {
+    $metaStatus = status_laporan_meta($kodeStatus);
+    $statusLabels[$kodeStatus] = $metaStatus['label'];
+    $statusColors[$kodeStatus] = $metaStatus['badge'];
+}
 
 $status = (string) ($laporan['status'] ?? '');
+$statusMeta = status_laporan_meta($status);
 
-$statusLabel = $statusLabels[$status] ?? ucfirst($status ?: 'Tidak diketahui');
-$statusColor = $statusColors[$status] ?? 'bg-[#F1F1F1] text-[#757575]';
+$statusLabel = $statusMeta['label'];
+$statusColor = $statusMeta['badge'];
 
 // Keputusan memakai nilai yang sama dengan action verifikasi (setujui/tolak);
 // labelnya mengikuti status hasil yang sah di database:

@@ -11,11 +11,20 @@ require_once dirname(__DIR__) . '/config/database.php';
  *   'jenis'       => 'temuan' atau 'hilang'
  *   'lokasi'      => potongan lokasi kejadian
  *   'id_kategori' => id kategori barang
+ *   'tampil'      => '' / 'menunggu' (default) atau 'ditampilkan'
  */
 function get_petugas_pending_reports(PDO $pdo, array $filters = []): array
 {
-    $conditions = ["p.status = 'menunggu'"];
+    $tampil = (string) ($filters['tampil'] ?? '');
+    $conditions = [];
     $params = [];
+
+    if ($tampil === 'ditampilkan') {
+        // Laporan yang sudah disetujui dan tampil di daftar barang publik.
+        $conditions[] = "p.status IN ('aktif', 'tersedia', 'diproses')";
+    } else {
+        $conditions[] = "p.status = 'menunggu'";
+    }
 
     $judul = trim((string) ($filters['judul'] ?? ''));
 
@@ -55,6 +64,7 @@ function get_petugas_pending_reports(PDO $pdo, array $filters = []): array
             p.deskripsi,
             p.lokasi_kejadian,
             p.tanggal_waktu_kejadian,
+            p.status,
             p.created_at,
             u.nama AS nama_pelapor,
             k.nama_kategori,

@@ -23,6 +23,12 @@ $kategoriAktif = get_kategori_aktif();
 $posAktif = get_pos_aktif();
 $lokasiAktif = get_lokasi_aktif();
 $pesan = flash();
+$popupSetelahLapor = null;
+
+if (is_array($pesan) && !empty($pesan['after_submit'])) {
+    $popupSetelahLapor = $pesan;
+    $pesan = null;
+}
 
 $pageTitle = 'Dashboard';
 $menuAktif = 'dashboard';
@@ -33,16 +39,6 @@ $statistik = get_mahasiswa_dashboard_stats($idPengguna);
 $barangTemuan = get_mahasiswa_recent_public_reports($idPengguna, 'temuan', 4);
 
 $barangHilang = get_mahasiswa_recent_public_reports($idPengguna, 'hilang', 4);
-
-$statusLabels = [
-    'menunggu' => 'Menunggu Pemeriksaan',
-    'aktif' => 'Aktif',
-    'tersedia' => 'Barang Tersedia',
-    'diproses' => 'Siap Diambil',
-    'selesai' => 'Selesai',
-    'ditolak' => 'Ditolak',
-    'ditutup' => 'Ditutup',
-];
 
 require_once APP_ROOT . '/App/views/components/header.php';
 require_once APP_ROOT . '/App/views/components/mahasiswa/navbar.php';
@@ -272,8 +268,7 @@ if (
                             ? base_url('mahasiswa/laporan/detail.php?id=' . $idBarang)
                             : base_url('Detail-Kehilangan.php?id=' . $idBarang);
 
-                        $statusText = $statusLabels[$barang['status']]
-                            ?? ucfirst($barang['status']);
+                        $metaStatus = status_laporan_meta((string) $barang['status']);
                         ?>
 
                         <tr class="border-t border-tt-outline">
@@ -297,8 +292,8 @@ if (
                             </td>
 
                             <td class="px-6 py-4">
-                                <span class="rounded-full bg-green-100 px-2 py-1 text-xs font-semibold text-green-700">
-                                    <?= h($statusText) ?>
+                                <span class="tt-badge <?= h($metaStatus['badge']) ?>">
+                                    <?= h($metaStatus['label']) ?>
                                 </span>
                             </td>
 
@@ -415,6 +410,56 @@ if (
             </div>
         </div>
     </div>
+
+    <?php if ($popupSetelahLapor !== null): ?>
+        <?php
+        $jenisSetelahLapor = (string) ($popupSetelahLapor['jenis'] ?? 'hilang');
+        $posNama = trim((string) ($popupSetelahLapor['pos_nama'] ?? ''));
+        $posLokasi = trim((string) ($popupSetelahLapor['pos_lokasi'] ?? ''));
+        $posDetail = trim((string) ($popupSetelahLapor['pos_detail'] ?? ''));
+        $emailKontak = trim((string) ($popupSetelahLapor['email_kontak'] ?? ''));
+        ?>
+        <div class="fixed inset-0 z-50 flex items-center justify-center px-4 py-6" role="dialog" aria-modal="true" aria-labelledby="judul-popup-lapor">
+            <a href="<?= h(base_url('mahasiswa/dashboard.php')) ?>" class="absolute inset-0 bg-tt-navy/50" aria-label="Tutup pemberitahuan"></a>
+            <div class="relative z-10 w-full max-w-lg rounded-2xl border border-tt-outline bg-white p-6 shadow-xl">
+                <?php if ($jenisSetelahLapor === 'temuan'): ?>
+                    <h2 id="judul-popup-lapor" class="font-display text-xl font-bold">Laporan barang temuan terkirim</h2>
+                    <p class="mt-3 text-sm leading-6">
+                        Bawa barang yang kamu temukan ke
+                        <strong><?= h($posNama !== '' ? $posNama : 'pos satpam yang kamu pilih') ?></strong>
+                        <?php if ($posLokasi !== ''): ?>
+                            di <strong><?= h($posLokasi) ?></strong>
+                        <?php endif; ?>
+                        <?php if ($posDetail !== ''): ?>
+                            (<?= h($posDetail) ?>)
+                        <?php endif; ?>
+                        agar petugas dapat menyimpannya dan laporan dapat diverifikasi.
+                    </p>
+                    <p class="mt-2 text-xs text-tt-navy/70">
+                        Laporan masih menunggu verifikasi petugas sebelum tampil di daftar barang publik.
+                    </p>
+                <?php else: ?>
+                    <h2 id="judul-popup-lapor" class="font-display text-xl font-bold">Laporan kehilangan terkirim</h2>
+                    <p class="mt-3 text-sm leading-6">
+                        Laporanmu sedang menunggu verifikasi petugas. Terus pantau email
+                        <strong><?= h($emailKontak !== '' ? $emailKontak : 'yang kamu daftarkan') ?></strong>
+                        dan halaman Daftar Barang untuk melihat jika barangmu sudah ditemukan.
+                    </p>
+                    <p class="mt-2 text-xs text-tt-navy/70">
+                        Jika ada barang temuan yang cocok, admin akan mengirim pemberitahuan ke email tersebut.
+                    </p>
+                <?php endif; ?>
+                <div class="mt-5 flex flex-wrap gap-2">
+                    <a href="<?= h(base_url('mahasiswa/dashboard.php')) ?>" class="tt-btn">Mengerti</a>
+                    <?php if ($jenisSetelahLapor === 'hilang'): ?>
+                        <a href="<?= h(base_url('mahasiswa/daftar-barang.php')) ?>" class="tt-btn-outline">Lihat Daftar Barang</a>
+                    <?php else: ?>
+                        <a href="<?= h(base_url('mahasiswa/riwayat.php')) ?>" class="tt-btn-outline">Lihat Riwayat Laporan</a>
+                    <?php endif; ?>
+                </div>
+            </div>
+        </div>
+    <?php endif; ?>
 
 </main>
 

@@ -47,17 +47,15 @@ $batasHariPengambilan = 14;
 
 $statusLabel = static function (string $status): string {
     return match ($status) {
-        'menunggu' => 'Menunggu Verifikasi',
-        'tersedia' => 'Tersedia',
-        'diproses' => 'Diproses',
-        'aktif' => 'Aktif',
-        'selesai' => 'Selesai',
-        'ditolak' => 'Ditolak',
-        'ditutup' => 'Ditutup',
-        'siap_diambil' => 'Barang Siap Diambil',
-        'diterima' => 'Barang Sudah Diterima',
-        'dibatalkan' => 'Dibatalkan',
-        default => $status,
+        'siap_diambil', 'diterima', 'dibatalkan' => status_klaim_meta($status)['label'],
+        default => status_laporan_meta($status)['label'],
+    };
+};
+
+$statusBadge = static function (string $status): string {
+    return match ($status) {
+        'siap_diambil', 'diterima', 'dibatalkan' => status_klaim_meta($status)['badge'],
+        default => status_laporan_meta($status)['badge'],
     };
 };
 
@@ -124,7 +122,11 @@ require_once APP_ROOT . '/App/views/components/mahasiswa/navbar.php';
                                 <td class="px-6 py-4"><?= h($laporan['nama_kategori']) ?></td>
                                 <td class="px-6 py-4"><?= h($laporan['lokasi_kejadian']) ?></td>
                                 <td class="px-6 py-4"><?= h(format_date_time((string) $laporan['tanggal_waktu_kejadian'])) ?></td>
-                                <td class="px-6 py-4"><?= h($statusLabel((string) $laporan['status'])) ?></td>
+                                <td class="px-6 py-4">
+                                    <span class="tt-badge <?= h($statusBadge((string) $laporan['status'])) ?>">
+                                        <?= h($statusLabel((string) $laporan['status'])) ?>
+                                    </span>
+                                </td>
                                 <td class="px-6 py-4">
                                     <a href="<?= h(base_url('mahasiswa/laporan/detail.php?id=' . (int) $laporan['id_pengumuman'])) ?>"
                                        class="font-semibold hover:text-tt-orange">Lihat Detail</a>
@@ -170,7 +172,11 @@ require_once APP_ROOT . '/App/views/components/mahasiswa/navbar.php';
                                 <p class="text-xs"><?= h($klaim['lokasi_kejadian']) ?></p>
                             </td>
                             <td class="px-6 py-4"><?= h(format_date_time((string) $klaim['tanggal_pengajuan'])) ?></td>
-                            <td class="px-6 py-4"><?= h($statusLabel((string) $klaim['status_verifikasi'])) ?></td>
+                            <td class="px-6 py-4">
+                                <span class="tt-badge <?= h(status_klaim_meta((string) $klaim['status_verifikasi'])['badge']) ?>">
+                                    <?= h($statusLabel((string) $klaim['status_verifikasi'])) ?>
+                                </span>
+                            </td>
                             <td class="px-6 py-4"><?= h($klaim['catatan_verifikasi'] ?: 'Belum ada catatan') ?></td>
                             <td class="px-6 py-4">
                                 <?php if ($klaim['status_verifikasi'] === 'siap_diambil'): ?>

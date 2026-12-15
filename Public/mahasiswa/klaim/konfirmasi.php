@@ -30,14 +30,7 @@ $pesan = flash();
 $pageTitle = 'Konfirmasi Penerimaan Barang';
 $menuAktif = 'riwayat';
 
-$statusLabel = static fn (string $status): string => match ($status) {
-    'menunggu' => 'Menunggu Verifikasi',
-    'siap_diambil' => 'Barang Siap Diambil',
-    'diterima' => 'Barang Sudah Diterima',
-    'ditolak' => 'Ditolak',
-    'dibatalkan' => 'Dibatalkan',
-    default => $status,
-};
+$statusLabel = static fn (string $status): string => status_klaim_meta($status)['label'];
 
 $sudahDiterima = $klaim['status_verifikasi'] === 'diterima';
 $siapDiambil = $klaim['status_verifikasi'] === 'siap_diambil';

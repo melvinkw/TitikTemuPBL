@@ -26,15 +26,21 @@ $filterJudul = is_string($_GET['judul'] ?? null) ? trim($_GET['judul']) : '';
 $filterJenis = is_string($_GET['jenis'] ?? null) ? trim($_GET['jenis']) : '';
 $filterLokasi = is_string($_GET['lokasi'] ?? null) ? trim($_GET['lokasi']) : '';
 $filterKategori = (int) ($_GET['kategori'] ?? 0);
+$filterTampil = is_string($_GET['tampil'] ?? null) ? trim($_GET['tampil']) : '';
 
 if (!in_array($filterJenis, ['temuan', 'hilang'], true)) {
     $filterJenis = '';
 }
 
+if (!in_array($filterTampil, ['menunggu', 'ditampilkan'], true)) {
+    $filterTampil = '';
+}
+
 $adaFilter = $filterJudul !== ''
     || $filterJenis !== ''
     || $filterLokasi !== ''
-    || $filterKategori > 0;
+    || $filterKategori > 0
+    || $filterTampil === 'ditampilkan';
 
 $kategoriList = [];
 $reports = [];
@@ -52,6 +58,7 @@ try {
         'jenis' => $filterJenis,
         'lokasi' => $filterLokasi,
         'id_kategori' => $filterKategori,
+        'tampil' => $filterTampil,
     ]);
 
     // Signed URL foto dibuat per laporan; kegagalan satu foto tidak
@@ -116,7 +123,19 @@ require_once APP_ROOT . '/App/views/components/admin/navbar.php';
 
     <!-- Filter pencarian -->
     <form method="get" class="tt-card flex flex-col gap-4 p-4.5">
-        <div class="grid grid-cols-1 gap-4 md:grid-cols-4">
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-5">
+            <label>
+                <span class="tt-label">Status Tampil</span>
+                <span class="relative block">
+                    <select name="tampil" class="tt-input h-12 appearance-none pr-11">
+                        <option value="menunggu" <?= $filterTampil === '' || $filterTampil === 'menunggu' ? 'selected' : '' ?>>Menunggu Pemeriksaan</option>
+                        <option value="ditampilkan" <?= $filterTampil === 'ditampilkan' ? 'selected' : '' ?>>Sudah Ditampilkan</option>
+                    </select>
+                    <img src="<?= h(base_url('assets/images/icon-chevron-down.svg')) ?>" alt=""
+                         class="pointer-events-none absolute top-3 right-3 h-6 w-6">
+                </span>
+            </label>
+
             <label>
                 <span class="tt-label">Nama Barang</span>
                 <input
@@ -177,7 +196,9 @@ require_once APP_ROOT . '/App/views/components/admin/navbar.php';
 
             <p class="ml-auto text-sm">
                 Menunggu pemeriksaan: <strong><?= $totalMenunggu ?></strong>
-                <?php if ($adaFilter): ?>
+                <?php if ($filterTampil === 'ditampilkan'): ?>
+                    &middot; Ditampilkan: <strong><?= count($reports) ?></strong>
+                <?php elseif ($adaFilter): ?>
                     &middot; Hasil filter: <strong><?= count($reports) ?></strong>
                 <?php endif; ?>
             </p>
@@ -192,7 +213,9 @@ require_once APP_ROOT . '/App/views/components/admin/navbar.php';
 
     <!-- Kartu laporan -->
     <section class="flex flex-col gap-4">
-        <h2 class="font-display text-xl font-semibold">Laporan Menunggu Pemeriksaan</h2>
+        <h2 class="font-display text-xl font-semibold">
+            <?= $filterTampil === 'ditampilkan' ? 'Laporan Sudah Ditampilkan' : 'Laporan Menunggu Pemeriksaan' ?>
+        </h2>
 
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
 
@@ -204,7 +227,9 @@ require_once APP_ROOT . '/App/views/components/admin/navbar.php';
                     <p class="mt-2 text-sm text-gray-500">
                         <?= $adaFilter
                             ? 'Tidak ada laporan yang sesuai dengan filter pencarian.'
-                            : 'Saat ini tidak ada laporan yang menunggu pemeriksaan.' ?>
+                            : ($filterTampil === 'ditampilkan'
+                                ? 'Saat ini belum ada laporan yang sudah ditampilkan.'
+                                : 'Saat ini tidak ada laporan yang menunggu pemeriksaan.') ?>
                     </p>
                     <?php if ($adaFilter): ?>
                         <a href="<?= h(base_url('admin/laporan/daftar.php')) ?>"
@@ -246,6 +271,13 @@ require_once APP_ROOT . '/App/views/components/admin/navbar.php';
                             <span class="absolute left-2 top-2 rounded-full px-2 py-1 text-xs font-semibold <?= h($badgeClass) ?>">
                                 <?= h($jenisLabel) ?>
                             </span>
+
+                            <?php if ($filterTampil === 'ditampilkan'): ?>
+                                <?php $metaStatus = status_laporan_meta((string) ($report['status'] ?? '')); ?>
+                                <span class="absolute right-2 top-2 tt-badge <?= h($metaStatus['badge']) ?>">
+                                    <?= h($metaStatus['label']) ?>
+                                </span>
+                            <?php endif; ?>
                         </div>
 
                         <!-- Informasi barang -->

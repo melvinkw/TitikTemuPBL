@@ -247,7 +247,18 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                                 Password
                             </label>
 
-                            <input class="w-full rounded-xl border border-tt-outline px-3 py-3.5 text-sm outline-none transition placeholder:text-tt-navy/60 focus:border-tt-navy focus:ring-2 focus:ring-tt-navy/10" id="password" name="password" type="password" placeholder="Masukan Password" autocomplete="current-password" required >
+                            <div class="relative">
+                                <input class="w-full rounded-xl border border-tt-outline py-3.5 pl-3 pr-28 text-sm outline-none transition placeholder:text-tt-navy/60 focus:border-tt-navy focus:ring-2 focus:ring-tt-navy/10" id="password" name="password" type="password" placeholder="Masukan Password" autocomplete="current-password" required >
+                                <button
+                                    type="button"
+                                    id="toggle-password"
+                                    class="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg px-3 py-2 text-xs font-semibold text-tt-navy transition hover:bg-tt-primary focus:outline-none focus:ring-2 focus:ring-tt-navy/30"
+                                    aria-controls="password"
+                                    aria-pressed="false"
+                                >
+                                    Tampilkan
+                                </button>
+                            </div>
 
                         </div>
 
@@ -294,6 +305,26 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         </div>
 
     </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            var tombol = document.getElementById('toggle-password');
+            var input = document.getElementById('password');
+
+            if (!tombol || !input) {
+                return;
+            }
+
+            tombol.addEventListener('click', function () {
+                var tampilkan = input.type === 'password';
+
+                input.type = tampilkan ? 'text' : 'password';
+                tombol.textContent = tampilkan ? 'Sembunyikan' : 'Tampilkan';
+                tombol.setAttribute('aria-pressed', tampilkan ? 'true' : 'false');
+                input.focus();
+            });
+        });
+    </script>
 
 </body>
 

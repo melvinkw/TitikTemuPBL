@@ -335,7 +335,7 @@ function validasi_email_kontak(string $email): string
 
 /**
  * Mengunci satu laporan milik pengguna tertentu untuk diubah.
- * Dipakai aksi tutup, ajukan ulang, dan ubah email kontak.
+ * Dipakai aksi tutup dan ubah email kontak.
  *
  * @return array{id_pengumuman:int,jenis:string,status:string,email_kontak:string}
  */
@@ -434,57 +434,6 @@ function tutup_laporan_hilang(
             $catatan !== ''
                 ? $catatan
                 : 'Pelapor menandai barang sudah ditemukan.'
-        );
-
-        $pdo->commit();
-    } catch (Throwable $error) {
-        if ($pdo->inTransaction()) {
-            $pdo->rollBack();
-        }
-
-        throw $error;
-    }
-}
-
-/**
- * Pelapor mengajukan ulang laporan yang ditolak.
- * Laporan kembali ke antrean 'menunggu' dengan verifikator dan catatan
- * penolakan dikosongkan, lalu diverifikasi ulang oleh petugas.
- */
-function ajukan_ulang_laporan(PDO $pdo, int $idPengumuman, int $idPengguna): void
-{
-    try {
-        $pdo->beginTransaction();
-        $laporan = kunci_laporan_milik($pdo, $idPengumuman, $idPengguna);
-
-        if ($laporan['status'] !== 'ditolak') {
-            throw new UserVisibleException(
-                'Hanya laporan yang ditolak yang bisa diajukan ulang.'
-            );
-        }
-
-        $update = $pdo->prepare(
-            "UPDATE pengumuman
-             SET status = 'menunggu',
-                 id_verifikator = NULL,
-                 catatan_verifikasi = NULL,
-                 tanggal_verifikasi = NULL,
-                 updated_at = NOW()
-             WHERE id_pengumuman = :id AND status = 'ditolak'"
-        );
-        $update->execute(['id' => $idPengumuman]);
-
-        if ($update->rowCount() !== 1) {
-            throw new UserVisibleException('Status laporan berubah. Muat ulang halaman lalu coba lagi.');
-        }
-
-        catat_riwayat_status(
-            $pdo,
-            $idPengumuman,
-            'ditolak',
-            'menunggu',
-            $idPengguna,
-            'Laporan diajukan ulang oleh pelapor.'
         );
 
         $pdo->commit();

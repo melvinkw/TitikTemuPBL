@@ -168,7 +168,7 @@ require_once APP_ROOT . '/App/views/components/public/navbar.php';
                         <td class="px-6 py-4"><?= h($barang['lokasi_kejadian']) ?></td>
                         <td class="px-6 py-4"><?= h(format_date_time($barang['tanggal_waktu_kejadian'])) ?></td>
                         <td class="px-6 py-4">
-                            <span class="rounded-full bg-green-100 px-2 py-1 text-xs font-semibold text-green-700">Aktif</span>
+                            <span class="tt-badge <?= h(status_laporan_meta('aktif')['badge']) ?>"><?= h(status_laporan_meta('aktif')['label']) ?></span>
                         </td>
                         <td class="px-6 py-4">
                             <a href="<?= h(base_url('Detail-Kehilangan.php?id=' . (int) $barang['id_pengumuman'])) ?>" class="font-semibold hover:text-tt-orange">Lihat Detail &rarr;</a>

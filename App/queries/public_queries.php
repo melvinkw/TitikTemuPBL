@@ -36,6 +36,7 @@ function get_public_report_detail(PDO $pdo, int $idPengumuman): ?array
             u.nama AS nama_pelapor,
 
             pos.nama_pos,
+            pos.detail_lokasi AS detail_pos,
             lokasi.nama_lokasi
 
         FROM pengumuman AS p

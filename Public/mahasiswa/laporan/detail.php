@@ -63,18 +63,8 @@ $riwayatStatus = get_mahasiswa_own_report_history(
     $idPengguna
 );
 
-$statusLabels = [
-    'menunggu' => 'Menunggu Pemeriksaan',
-    'aktif' => 'Aktif',
-    'tersedia' => 'Barang Tersedia',
-    'diproses' => 'Siap Diambil',
-    'selesai' => 'Selesai',
-    'ditolak' => 'Ditolak',
-    'ditutup' => 'Ditutup',
-];
-
 $formatStatus = static fn (?string $status): string
-    => $statusLabels[$status ?? ''] ?? ucfirst((string) $status);
+    => status_laporan_meta($status)['label'];
 
 $pageTitle = 'Detail Barang';
 $menuAktif = '';
@@ -167,8 +157,9 @@ require_once APP_ROOT . '/App/views/components/mahasiswa/navbar.php';
             Status Laporan
         </h2>
 
-        <span class="mt-3 inline-block rounded-full bg-tt-primary px-3 py-1 text-xs font-semibold text-tt-navy">
-            <?= h($formatStatus($barang['status'])) ?>
+        <?php $metaStatus = status_laporan_meta($barang['status']); ?>
+        <span class="tt-badge <?= h($metaStatus['badge']) ?>">
+            <?= h($metaStatus['label']) ?>
         </span>
 
         <p class="mt-4 text-sm">
@@ -237,22 +228,12 @@ require_once APP_ROOT . '/App/views/components/mahasiswa/navbar.php';
         <?php endif; ?>
 
         <?php if ($barang['status'] === 'ditolak'): ?>
-            <form
-                method="post"
-                action="<?= h(base_url('mahasiswa/laporan/ajukan-ulang.php')) ?>"
-                class="mt-5 border-t border-tt-outline pt-5"
-                data-konfirmasi="Ajukan ulang laporan ini untuk diverifikasi petugas?"
-            >
-                <?= csrf_field() ?>
-                <input type="hidden" name="id_pengumuman" value="<?= (int) $barang['id_pengumuman'] ?>">
-
+            <div class="mt-5 border-t border-tt-outline pt-5">
                 <h3 class="text-sm font-semibold">Laporan ditolak</h3>
                 <p class="mt-1 text-xs text-gray-500">
-                    Perbaiki data yang diminta petugas, lalu ajukan ulang. Laporan kembali ke antrean verifikasi.
+                    Laporan yang ditolak tidak dapat diajukan ulang. Buat laporan baru jika masih membutuhkan bantuan petugas.
                 </p>
-
-                <button type="submit" class="tt-btn mt-3">Ajukan Ulang</button>
-            </form>
+            </div>
         <?php endif; ?>
 
     </div>

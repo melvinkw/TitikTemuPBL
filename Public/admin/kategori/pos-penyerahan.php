@@ -7,8 +7,9 @@
  * sendiri lalu redirect. Logika penulisan ada di App/actions/master_actions.php.
  *
  * Catatan: kolom "Area" di Figma adalah relasi ke tabel lokasi (id_lokasi),
- * sedangkan kolom opsional pos_penyerahan.detail_lokasi tidak punya input di
- * desain. Nilai detail_lokasi yang sudah ada dipertahankan saat edit.
+ * sedangkan detail titik penyerahan (mis. "Loker 3 / meja satpam") diisi di
+ * kolom opsional pos_penyerahan.detail_lokasi agar titik penyerahan lebih
+ * spesifik bagi pemilik barang.
  */
 
 declare(strict_types=1);
@@ -36,7 +37,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                     is_string($_POST['nama_pos'] ?? null) ? $_POST['nama_pos'] : '',
                     is_string($_POST['jenis'] ?? null) ? $_POST['jenis'] : '',
                     (int) ($_POST['id_lokasi'] ?? 0),
-                    null
+                    is_string($_POST['detail_lokasi'] ?? null) ? $_POST['detail_lokasi'] : null
                 );
 
                 flash([
@@ -47,7 +48,6 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
 
             case 'ubah':
                 $idPos = (int) ($_POST['id_pos'] ?? 0);
-                $posLama = find_pos(db(), $idPos);
 
                 update_pos(
                     db(),
@@ -55,7 +55,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                     is_string($_POST['nama_pos'] ?? null) ? $_POST['nama_pos'] : '',
                     is_string($_POST['jenis'] ?? null) ? $_POST['jenis'] : '',
                     (int) ($_POST['id_lokasi'] ?? 0),
-                    $posLama['detail_lokasi'] ?? null
+                    is_string($_POST['detail_lokasi'] ?? null) ? $_POST['detail_lokasi'] : null
                 );
 
                 flash([
@@ -211,6 +211,14 @@ require_once APP_ROOT . '/App/views/components/admin/navbar.php';
             </span>
         </label>
 
+        <label>
+            <span class="tt-label">Detail Titik Penyerahan</span>
+            <input type="text" name="detail_lokasi" maxlength="150" class="tt-input h-12"
+                   placeholder="Contoh: Loker 3, meja satpam, rak kaca"
+                   value="<?= h($posEdit['detail_lokasi'] ?? '') ?>">
+            <span class="mt-1 block text-xs text-slate-500">Opsional. Membantu pemilik barang menemukan titik pengambilan yang lebih spesifik.</span>
+        </label>
+
         <div class="flex gap-2.5 p-2.5">
             <button type="submit" class="tt-btn">Simpan</button>
             <?php if ($posEdit !== null): ?>
@@ -231,17 +239,18 @@ require_once APP_ROOT . '/App/views/components/admin/navbar.php';
             <table class="tt-table min-w-225">
                 <thead>
                     <tr>
-                        <th class="w-1/5">Nama</th>
-                        <th class="w-1/5">Jenis</th>
-                        <th class="w-1/5">Area</th>
-                        <th class="w-1/5">Status</th>
-                        <th class="w-1/5">Aksi</th>
+                        <th class="w-1/6">Nama</th>
+                        <th class="w-1/6">Jenis</th>
+                        <th class="w-1/6">Area</th>
+                        <th class="w-1/6">Detail Titik</th>
+                        <th class="w-1/6">Status</th>
+                        <th class="w-1/6">Aksi</th>
                     </tr>
                 </thead>
                 <tbody id="tabel-pos" data-paginate>
                     <?php if ($daftarPos === []): ?>
                         <tr>
-                            <td colspan="5" class="text-center">Belum ada pos penyerahan.</td>
+                            <td colspan="6" class="text-center">Belum ada pos penyerahan.</td>
                         </tr>
                     <?php else: ?>
                         <?php foreach ($daftarPos as $pos): ?>
@@ -250,6 +259,7 @@ require_once APP_ROOT . '/App/views/components/admin/navbar.php';
                                 <td><?= h($pos['nama_pos']) ?></td>
                                 <td><?= h($pilihanJenis[$pos['jenis_pos']] ?? $pos['jenis_pos']) ?></td>
                                 <td><?= h($pos['nama_lokasi']) ?></td>
+                                <td><?= h(trim((string) ($pos['detail_lokasi'] ?? '')) !== '' ? $pos['detail_lokasi'] : '—') ?></td>
                                 <td>
                                     <?php require APP_ROOT . '/App/views/components/admin/badge-aktif.php'; ?>
                                 </td>
