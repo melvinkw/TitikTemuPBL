@@ -69,7 +69,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             </a>
 
             <a
-                href="<?= h(base_url('mahasiswa/daftar-barang.php')) ?>"
+                href="<?= h(base_url('daftar-barang.php')) ?>"
                 class="text-sm font-semibold transition hover:text-tt-orange"
             >
                 Daftar Barang

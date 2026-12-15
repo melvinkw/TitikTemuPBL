@@ -8,9 +8,8 @@ require_once APP_ROOT . '/App/actions/pengumuman_actions.php';
 
 /**
  * Menyimpan laporan yang dibuat petugas (mis. satpam yang menemukan barang).
- * Laporan petugas tidak langsung terbit: masuk antrean 'menunggu' dan harus
- * diverifikasi petugas atau admin lain (dua tahap). Petugas tidak bisa
- * menyetujui laporannya sendiri.
+ * Laporan petugas langsung terverifikasi oleh pembuatnya sehingga statusnya
+ * aktif (hilang) atau tersedia (temuan) tanpa antre verifikasi.
  */
 $currentUser = auth_require_role(['petugas']);
 require_post();
@@ -26,16 +25,17 @@ try {
     $idPengumuman = submit_pengumuman_report(
         (int) $currentUser['id_pengguna'],
         $_POST,
-        $_FILES
+        $_FILES,
+        (int) $currentUser['id_pengguna']
     );
 
     flash([
         'type' => 'success',
-        'message' => 'Laporan berhasil dibuat dan menunggu verifikasi petugas atau admin lain.',
+        'message' => 'Laporan berhasil dibuat dan langsung terverifikasi.',
         'id_pengumuman' => $idPengumuman,
     ]);
 
-    redirect('/petugas/laporan/Detail-Laporan.php?id=' . $idPengumuman);
+    redirect('/petugas/laporan/Laporan-Masuk.php?tampil=ditampilkan');
 } catch (UserVisibleException $error) {
     // Kembali ke modal dengan isian lama + pesan error (bukan halaman teks polos).
     kembali_ke_modal_laporan($jenisKembali, 'Laporan belum tersimpan. ' . $error->getMessage());

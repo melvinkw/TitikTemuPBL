@@ -376,6 +376,13 @@ require_once APP_ROOT . '/App/views/components/petugas/navbar.php';
 
                     </div>
 
+                    <?php if ($filterTampil !== 'ditampilkan' && ($report['status'] ?? '') === 'menunggu'): ?>
+                        <?php
+                        $verifikasiUrl = base_url('petugas/laporan/verifikasi.php');
+                        require APP_ROOT . '/App/views/components/verifikasi-cepat-laporan.php';
+                        ?>
+                    <?php endif; ?>
+
                     <a
                         href="<?= h($detailUrl) ?>"
                         class="mt-auto pt-6 text-sm font-semibold hover:text-tt-orange">
@@ -394,8 +401,7 @@ require_once APP_ROOT . '/App/views/components/petugas/navbar.php';
 
 <?php
 // Modal laporan dibuka lewat ?modal=hilang/?modal=temuan, sama seperti dashboard
-// mahasiswa. Laporan petugas juga lewat verifikasi, tetapi diverifikasi oleh
-// petugas/admin lain (bukan pembuatnya sendiri).
+// mahasiswa. Laporan petugas langsung terverifikasi oleh pembuatnya.
 if ($reportError === null && (isset($_GET['modal']) || isset($_GET['laporan']))) {
     $jenisDariUrl = $_GET['modal'] ?? $_GET['jenis'] ?? null;
 
@@ -406,7 +412,7 @@ if ($reportError === null && (isset($_GET['modal']) || isset($_GET['laporan'])))
     $kategoriAktif = $kategoriList;
     $linkTutup = base_url('petugas/laporan/Laporan-Masuk.php');
     $formAction = base_url('petugas/laporan/simpan.php');
-    $teksInfo = 'Laporan yang dibuat petugas tetap diperiksa petugas atau admin lain sebelum tampil di daftar barang.';
+    $teksInfo = 'Laporan yang dibuat petugas langsung terverifikasi dan tampil di daftar barang.';
 
     require APP_ROOT . '/App/views/components/mahasiswa/modal/modal-laporan.php';
 }

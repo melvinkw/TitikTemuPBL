@@ -149,21 +149,25 @@ function normalize_report_uploads(?array $fileBag): array
  * 1. Validasi input dan file.
  * 2. Mulai transaksi PostgreSQL.
  * 3. Pastikan kategori/pos masih aktif.
- * 4. Simpan pengumuman (status 'menunggu').
+ * 4. Simpan pengumuman (status 'menunggu', atau langsung aktif/tersedia bila
+ *    $autoVerifikasiOleh diisi oleh petugas yang membuat laporan).
  * 5. Unggah foto ke bucket private laporan-pending.
  * 6. Simpan metadata foto dan riwayat status.
  * 7. Commit transaksi.
  *
- * Semua laporan baru masuk antrean 'menunggu', termasuk yang dibuat petugas:
- * laporan harus diverifikasi pengguna lain (dua tahap), sehingga petugas tidak
- * bisa langsung menerbitkan laporannya sendiri.
+ * Laporan yang dibuat petugas langsung terverifikasi oleh pembuatnya
+ * ($autoVerifikasiOleh) sehingga tidak perlu antre verifikasi dua tahap.
  *
  * Jika proses database gagal setelah file terunggah, objek Storage dihapus kembali.
  *
  * @return int ID laporan yang berhasil dibuat.
  */
-function submit_pengumuman_report(int $idPengguna, array $post, array $files): int
-{
+function submit_pengumuman_report(
+    int $idPengguna,
+    array $post,
+    array $files,
+    ?int $autoVerifikasiOleh = null
+): int {
     if ($idPengguna < 1) {
         throw new UserVisibleException('Sesi pengguna tidak valid. Silakan login kembali.');
     }
@@ -209,8 +213,23 @@ function submit_pengumuman_report(int $idPengguna, array $post, array $files): i
         throw new UserVisibleException('Foto wajib diunggah untuk laporan barang temuan.');
     }
 
-    $statusAwal = 'menunggu';
-    $catatanAwal = 'Laporan dibuat dan menunggu verifikasi petugas.';
+    if ($autoVerifikasiOleh !== null) {
+        if ($autoVerifikasiOleh < 1) {
+            throw new UserVisibleException('Identitas verifikator tidak valid.');
+        }
+
+        $statusAwal = $jenis === 'hilang' ? 'aktif' : 'tersedia';
+        $catatanAwal = 'Laporan dibuat petugas dan langsung terverifikasi.';
+        $idVerifikator = $autoVerifikasiOleh;
+        $tanggalVerifikasi = gmdate('Y-m-d H:i:sP');
+        $catatanVerifikasi = $catatanAwal;
+    } else {
+        $statusAwal = 'menunggu';
+        $catatanAwal = 'Laporan dibuat dan menunggu verifikasi petugas.';
+        $idVerifikator = null;
+        $tanggalVerifikasi = null;
+        $catatanVerifikasi = null;
+    }
 
     $pdo = db();
     $uploadedPaths = [];
@@ -247,9 +266,9 @@ function submit_pengumuman_report(int $idPengguna, array $post, array $files): i
             'lokasi_kejadian' => $lokasiKejadian,
             'tanggal_waktu_kejadian' => $tanggalWaktu,
             'status' => $statusAwal,
-            'id_verifikator' => null,
-            'tanggal_verifikasi' => null,
-            'catatan_verifikasi' => null,
+            'id_verifikator' => $idVerifikator,
+            'tanggal_verifikasi' => $tanggalVerifikasi,
+            'catatan_verifikasi' => $catatanVerifikasi,
         ]);
 
         if ($photoFiles !== []) {

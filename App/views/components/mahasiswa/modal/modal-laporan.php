@@ -21,7 +21,7 @@ $jenisLaporan = $jenisLaporan ?? 'hilang';
 $linkTutup    = $linkTutup ?? '#';
 
 // Halaman boleh menimpa tujuan form dan teksnya. Dipakai halaman petugas:
-// laporan buatan petugas juga masuk antrean verifikasi (diperiksa petugas lain).
+// laporan buatan petugas langsung terverifikasi oleh pembuatnya.
 $formAction   = $formAction ?? base_url('mahasiswa/laporan/simpan.php');
 $judulModal   = $judulModal ?? 'Laporan Kehilangan / Penemuan Barang';
 $teksInfo     = $teksInfo ?? 'Isi data barang selengkap mungkin. Laporan akan diperiksa petugas sebelum ditampilkan di daftar barang.';
