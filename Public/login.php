@@ -248,15 +248,26 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                             </label>
 
                             <div class="relative">
-                                <input class="w-full rounded-xl border border-tt-outline py-3.5 pl-3 pr-28 text-sm outline-none transition placeholder:text-tt-navy/60 focus:border-tt-navy focus:ring-2 focus:ring-tt-navy/10" id="password" name="password" type="password" placeholder="Masukan Password" autocomplete="current-password" required >
+                                <input class="w-full rounded-xl border border-tt-outline py-3.5 pl-3 pr-12 text-sm outline-none transition placeholder:text-tt-navy/60 focus:border-tt-navy focus:ring-2 focus:ring-tt-navy/10" id="password" name="password" type="password" placeholder="Masukan Password" autocomplete="current-password" required >
                                 <button
                                     type="button"
                                     id="toggle-password"
-                                    class="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg px-3 py-2 text-xs font-semibold text-tt-navy transition hover:bg-tt-primary focus:outline-none focus:ring-2 focus:ring-tt-navy/30"
+                                    class="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-2 text-tt-navy transition hover:bg-tt-primary focus:outline-none focus:ring-2 focus:ring-tt-navy/30"
                                     aria-controls="password"
+                                    aria-label="Tampilkan password"
+                                    title="Tampilkan password"
                                     aria-pressed="false"
                                 >
-                                    Tampilkan
+                                    <svg id="toggle-password-show" class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+                                        <circle cx="12" cy="12" r="3" />
+                                    </svg>
+                                    <svg id="toggle-password-hide" class="hidden h-5 w-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" />
+                                        <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c6.5 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" />
+                                        <path d="M6.61 6.61A13.53 13.53 0 0 0 2 12s3.5 7 10 7a9.74 9.74 0 0 0 5.39-1.61" />
+                                        <line x1="2" y1="2" x2="22" y2="22" />
+                                    </svg>
                                 </button>
                             </div>
 
@@ -315,12 +326,23 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 return;
             }
 
+            var ikonTampilkan = document.getElementById('toggle-password-show');
+            var ikonSembunyikan = document.getElementById('toggle-password-hide');
+
             tombol.addEventListener('click', function () {
                 var tampilkan = input.type === 'password';
+                var label = tampilkan ? 'Sembunyikan password' : 'Tampilkan password';
 
                 input.type = tampilkan ? 'text' : 'password';
-                tombol.textContent = tampilkan ? 'Sembunyikan' : 'Tampilkan';
+                tombol.setAttribute('aria-label', label);
+                tombol.setAttribute('title', label);
                 tombol.setAttribute('aria-pressed', tampilkan ? 'true' : 'false');
+
+                if (ikonTampilkan && ikonSembunyikan) {
+                    ikonTampilkan.classList.toggle('hidden', tampilkan);
+                    ikonSembunyikan.classList.toggle('hidden', !tampilkan);
+                }
+
                 input.focus();
             });
         });
